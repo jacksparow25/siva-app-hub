@@ -1,0 +1,175 @@
+name: Build app (phone and Android TV)
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, higher each time (1.0.0, 1.0.1 ...)"
+        required: true
+        default: "1.0.0"
+      notes:
+        description: "What changed (short)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      V: ${{ inputs.version }}
+      NOTES: ${{ inputs.notes }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check version
+        run: echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+      - name: Prepare web files
+        run: |
+          mkdir www
+          [ -f capacitor-bridge.js ] || echo "// capacitor-bridge.js was not in this repository. Push the app with AI Handover Box to add it." > capacitor-bridge.js
+          cp index.html capacitor-bridge.js app-config.js www/
+          sed -i "s/version: \"[^\"]*\"/version: \"$V\"/" www/app-config.js
+          sed -i "s#updateUrl: \"[^\"]*\"#updateUrl: \"https://github.com/$REPO/releases/latest/download/version.json\"#" www/app-config.js
+          cat www/app-config.js
+      - name: Install and add Android
+        run: |
+          npm install
+          npx cap add android
+      - name: Icon
+        run: |
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          im = Image.open('icon.png').convert('RGBA')
+          res = 'android/app/src/main/res'
+          for d, (l, f) in {'mdpi':(48,108),'hdpi':(72,162),'xhdpi':(96,216),'xxhdpi':(144,324),'xxxhdpi':(192,432)}.items():
+              p = f'{res}/mipmap-{d}'; os.makedirs(p, exist_ok=True)
+              ic = im.resize((l, l), Image.LANCZOS)
+              ic.save(f'{p}/ic_launcher.png'); ic.save(f'{p}/ic_launcher_round.png')
+              c = Image.new('RGBA', (f, f), (0,0,0,0)); s = int(f*0.72)
+              c.alpha_composite(im.resize((s, s), Image.LANCZOS), ((f-s)//2, (f-s)//2))
+              c.save(f'{p}/ic_launcher_foreground.png')
+          open(f'{res}/values/ic_launcher_background.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#0F2347</color></resources>\n')
+          PY
+      - name: Android TV, native installer, launcher entry
+        run: |
+          APPID=$(node -p "require('./capacitor.config.json').appId")
+          JDIR="android/app/src/main/java/$(echo "$APPID" | tr . /)"
+          echo "APPID=$APPID" >> $GITHUB_ENV
+          echo "JDIR=$JDIR" >> $GITHUB_ENV
+          RES=android/app/src/main/res
+          mkdir -p "$RES/drawable" "$RES/xml" "$JDIR"
+          if [ -f tv-banner.png ]; then cp tv-banner.png "$RES/drawable/tv_banner.png"; else cp icon.png "$RES/drawable/tv_banner.png"; fi
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          if 'LEANBACK_LAUNCHER' not in s:
+              s = re.sub(r'(<category\s+android:name="android.intent.category.LAUNCHER"\s*/>)', r'\1\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />', s, count=1)
+          if 'android:banner' not in s:
+              s = s.replace('<application', '<application android:banner="@drawable/tv_banner"', 1)
+          feat = ''
+          for f in ['<uses-feature android:name="android.software.leanback" android:required="false" />',
+                    '<uses-feature android:name="android.hardware.touchscreen" android:required="false" />',
+                    '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />']:
+              if f.split('"')[1] not in s:
+                  feat += '    ' + f + '\n'
+          s = s.replace('<application', feat + '    <application', 1)
+          if 'fileprovider' not in s:
+              prov = '<provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" /></provider>'
+              s = s.replace('</application>', '    ' + prov + '\n    </application>', 1)
+          if 'LEANBACK_LAUNCHER' not in s:
+              print('::warning::Could not add the Android TV launcher entry')
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+          cat > "$RES/xml/file_paths.xml" <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <external-path name="my_images" path="." />
+              <cache-path name="my_cache_images" path="." />
+              <files-path name="my_files" path="." />
+          </paths>
+          XML
+          sed "s/__APPID__/$APPID/g" native/ApkInstallerPlugin.java > "$JDIR/ApkInstallerPlugin.java"
+          sed "s/__APPID__/$APPID/g" native/MainActivity.java > "$JDIR/MainActivity.java"
+          grep -n "LEANBACK\|banner\|fileprovider\|INSTALL_PACKAGES" android/app/src/main/AndroidManifest.xml
+      - name: Fix Android 35 library requirement
+        run: |
+          sed -i 's/compileSdkVersion = 34/compileSdkVersion = 35/' android/variables.gradle
+          sed -i 's/minSdkVersion = 22/minSdkVersion = 23/' android/variables.gradle
+          echo "android.suppressUnsupportedCompileSdk=35" >> android/gradle.properties
+          cat >> android/app/build.gradle <<'EOF'
+
+          configurations.all {
+              resolutionStrategy {
+                  force 'androidx.work:work-runtime:2.9.1'
+              }
+          }
+          dependencies {
+              constraints {
+                  implementation('androidx.work:work-runtime') {
+                      version { strictly '2.9.1' }
+                  }
+              }
+          }
+          EOF
+          grep -n "SdkVersion" android/variables.gradle
+          tail -n 16 android/app/build.gradle
+      - name: Sync
+        run: npx cap sync android
+      - name: Signing key (made once, then reused so every APK installs over the last one)
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add debug.keystore
+            git commit -m "Add signing key"
+            git push
+          fi
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+          cat >> android/app/build.gradle <<'EOF'
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file('../../debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+          }
+          EOF
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          if ./gradlew assembleDebug; then
+            echo "Built with the native installer."
+          else
+            echo "::warning::The native installer did not build, so this APK is built without it (downloads open the normal way)."
+            cd ..
+            rm -f "$JDIR/ApkInstallerPlugin.java"
+            sed "s/__APPID__/$APPID/g" native/MainActivity.plain.java > "$JDIR/MainActivity.java"
+            cd android
+            ./gradlew assembleDebug
+          fi
+      - name: Make update files
+        run: |
+          cd www && zip -qr ../bundle.zip . && cd ..
+          node -e "require('fs').writeFileSync('version.json', JSON.stringify({version:process.env.V, url:'https://github.com/'+process.env.REPO+'/releases/latest/download/bundle.zip', notes:process.env.NOTES}, null, 2))"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "${REPO#*/}.apk"
+          cp index.html "index-v$V.html"
+      - name: Publish release
+        run: gh release create "v$V" "${REPO#*/}.apk" bundle.zip version.json "index-v$V.html" --title "v$V" --notes "$NOTES"

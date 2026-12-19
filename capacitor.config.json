@@ -1,0 +1,19 @@
+{
+  "appId": "com.siva.apphub",
+  "appName": "Siva’s App Hub",
+  "webDir": "www",
+  "backgroundColor": "#0a141c",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0a141c",
+      "overlaysWebView": false
+    }
+  }
+}

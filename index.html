@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Siva’s App Hub</title>
+<meta name="color-scheme" content="dark light">
+<script src="app-config.js"></script>
+<script src="capacitor-bridge.js"></script>
+<style>
+:root{--bg:#0a141c;--card:#11212d;--ink:#e8eef2;--dim:#8ea3b2;--line:#223a4b;--acc:#f2b134;--accink:#1a1204;--ok:#3ecf8e;--bad:#ff7a70;--chip:#193043}
+@media (prefers-color-scheme:light){:root:not(.tv){--bg:#f1f5f8;--card:#fff;--ink:#12202b;--dim:#586b7a;--line:#d2dde5;--acc:#b97800;--accink:#fff;--ok:#12844f;--bad:#c4352b;--chip:#e6eef4}}
+*{box-sizing:border-box}
+html{font-size:16px}body.tv{font-size:22px}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.hidden{display:none !important}
+button,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:.6em .9em;min-height:44px;cursor:pointer}
+button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:700}
+button[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+input[type=text],input[type=password],input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.6em .8em;min-height:44px}
+body.kb :focus{outline:3px solid var(--acc);outline-offset:3px}
+body.tv :focus{outline:4px solid var(--acc);outline-offset:4px}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(14px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line)}
+body.tv header.top{padding:32px 64px 16px}
+.brand{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+h1{margin:0;font-size:1.7rem;letter-spacing:-.02em;line-height:1.1}
+#sub{color:var(--dim);font-size:.85rem;margin-top:4px}
+.tools{display:flex;margin-top:12px;align-items:center}
+.tools>*{margin-right:8px}.tools>*:last-child{margin-right:0}
+#q{flex:1;min-width:0}
+#hbarw{height:3px;background:transparent;margin-top:10px}#hbar{height:100%;width:0;background:var(--acc);transition:width .2s}
+main{padding:14px 16px calc(40px + env(safe-area-inset-bottom,0px))}
+body.tv main{padding:24px 64px 56px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-gap:12px}
+body.tv #grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-gap:24px}
+.tile{position:relative;display:block;text-align:left;padding:14px;border-radius:18px;background:var(--card);min-height:0;transition:transform .12s}
+body.kb .tile:focus{transform:scale(1.05)}
+.ico{position:relative;display:block;width:64px;height:64px;border-radius:16px;overflow:hidden;font-weight:800;font-size:1.9rem;color:#fff;text-align:center;line-height:64px}
+body.tv .ico{width:96px;height:96px;line-height:96px;font-size:2.8rem;border-radius:22px}
+.ico img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.ico.has b{visibility:hidden}
+.tt{display:block;margin-top:10px}
+.tt strong{display:block;font-size:1.02rem;overflow-wrap:anywhere}
+.tt small{display:block;color:var(--dim);font-size:.8rem;margin-top:2px}
+.chip{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:.72rem;margin-left:6px;vertical-align:middle;font-weight:600;color:var(--dim)}
+.tile .chip{position:absolute;top:10px;right:10px;margin:0}
+.chip.new{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.chip.me{border-color:var(--ok);color:var(--ok)}
+.empty{color:var(--dim);padding:28px 4px;max-width:560px}
+.panel{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;background:var(--bg);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}
+body.tv .panel{padding:32px 64px 56px}
+.wrap{max-width:760px;margin:0 auto}
+.ph{display:flex;align-items:center;margin-bottom:14px}.ph .ico{margin-left:12px;flex:none}.ph>button{flex:none}
+.ph .tx{margin-left:14px;min-width:0}.ph h2{margin:0;font-size:1.4rem;overflow-wrap:anywhere}.ph p{margin:2px 0 0;color:var(--dim);font-size:.88rem}
+.big{display:block;width:100%;margin:12px 0;padding:.9em 1em;font-size:1.05rem}
+.ver{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.vh b{font-size:1.05rem}.vh .d{display:block;color:var(--dim);font-size:.8rem;margin-top:2px}
+.ver details{margin-top:8px}.ver summary{cursor:pointer;color:var(--dim);font-size:.85rem;padding:4px 0}
+.ver pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.85rem;color:var(--dim);margin:6px 0 0}
+.ver .vb button{display:block;width:100%;margin-top:10px;text-align:left}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.sec h3{margin:0 0 8px;font-size:1rem}.note{color:var(--dim);font-size:.8rem;margin:6px 0 0}
+.row{display:flex;margin-top:10px}.row>button{flex:1;margin-right:8px}.row>button:last-child{margin-right:0}
+.ar{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.ar:first-child{border-top:0}.ar span{min-width:0;overflow-wrap:anywhere;margin-right:10px}.ar button{flex:none}
+#updCard{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);margin:0 0 12px}
+#updCard h2{font-size:1rem;margin:0 0 6px}#updCard p{margin:4px 0;color:var(--dim);font-size:.88rem}
+#updCard button{margin:6px 8px 0 0}
+#updCard label{display:block;margin-top:8px;font-size:.9rem}
+#updBarWrap{height:8px;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:8px}#updBar{height:100%;width:0;background:var(--ok)}
+dialog{width:min(92vw,560px);border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:16px}dialog::backdrop{background:#000a}
+#dlbw{height:10px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:12px 0}#dlb{height:100%;width:0;background:var(--ok)}
+#dls{color:var(--dim);font-size:.9rem;overflow-wrap:anywhere;min-height:2.6em}
+#msg{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--ok);border-radius:12px;padding:10px 14px;z-index:60;box-shadow:0 6px 24px #0008}#msg.bad{border-color:var(--bad)}
+body.tv #msg{left:64px;right:64px}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}#hbar{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>Siva’s App Hub</h1><span id="ver" class="note"></span></div>
+  <div id="sub">Loading…</div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
+    <button id="rf" type="button" aria-label="Refresh">⟳ Refresh</button>
+    <button id="st" type="button" aria-label="Settings">⚙ Settings</button>
+  </div>
+  <div id="hbarw"><div id="hbar"></div></div>
+</header>
+<main id="home"><div id="grid"></div><div id="empty" class="empty hidden"></div></main>
+
+<section id="detail" class="panel hidden" aria-label="App versions"><div class="wrap">
+  <div class="ph"><button id="dBack" type="button">← Back</button><span id="dIco" class="ico"></span><div class="tx"><h2 id="dName"></h2><p id="dDesc"></p></div></div>
+  <button id="dLatest" class="pri big" type="button"></button>
+  <div class="row"><button id="dGh" type="button">Open on GitHub</button></div>
+  <h3 id="dCount" style="margin:18px 0 8px;font-size:1rem"></h3>
+  <div id="dList"></div>
+</div></section>
+
+<section id="settings" class="panel hidden" aria-label="Settings"><div class="wrap">
+  <div class="ph"><button id="sBack" type="button">← Back</button><div class="tx"><h2>Settings</h2></div></div>
+  <div class="sec"><h3>Where my apps live</h3>
+    <label for="sOwners" class="note" style="margin:0">GitHub account (several: separate with commas)</label>
+    <input id="sOwners" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="sTok" class="note">Token (optional, only if GitHub says the limit was reached)</label>
+    <input id="sTok" type="password" autocomplete="off">
+    <button id="sSave" class="pri big" type="button">Save and refresh</button>
+    <p class="note">Every public repository of that account with an APK in a release shows up here by itself. Publish a new app or a new version and it appears on the next refresh.</p>
+  </div>
+  <div class="sec"><h3>Options</h3>
+    <div class="row"><button id="sPre" type="button"></button><button id="sForks" type="button"></button></div>
+    <p class="note" style="margin-top:12px">TV mode (big tiles, remote control)</p>
+    <div class="row"><button id="sTv0" type="button">Auto</button><button id="sTv1" type="button">On</button><button id="sTv2" type="button">Off</button></div>
+  </div>
+  <div class="sec"><h3>Apps found</h3><div id="sApps"></div><p class="note">Hide an app to keep it off the home screen.</p></div>
+<section id="updCard"><h2>App updates</h2><p id="updVer"></p><p id="updMsg">Tap Check for updates.</p><div id="updBarWrap" class="hidden"><div id="updBar"></div></div><button id="updCheckBtn" type="button">Check for updates</button><button id="updInstallBtn" class="hidden" type="button">Download &amp; install</button><label><input type="checkbox" id="updAuto"> Check when app opens</label><input id="updUrl" class="hidden"></section>
+</div></section>
+
+<dialog id="dld" aria-label="Downloading">
+  <h3 id="dlt" style="margin:0;overflow-wrap:anywhere"></h3>
+  <div id="dlbw"><div id="dlb"></div></div>
+  <div id="dls"></div>
+  <div class="row"><button id="dlc" class="pri" type="button">Cancel</button><button id="dlw" type="button">Open in browser</button><button id="dlx" type="button">Close</button></div>
+</dialog>
+<div id="msg" class="hidden" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function kb(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function nat(n){var C=window.Capacitor;if(!C)return null;var p=C.Plugins&&C.Plugins[n];if(!p&&C.registerPlugin){try{p=C.registerPlugin(n)}catch(e){}}return p||null}
+function natOk(n){var C=window.Capacitor;return !!(C&&C.isPluginAvailable&&C.isPluginAvailable(n))}
+function jget(k,d){try{return JSON.parse(LS.get(k,''))||d}catch(e){return d}}
+function ago(t){var s=(Date.now()-new Date(t).getTime())/1000;if(!(s>=0))return '';if(s<90)return 'just now';if(s<5400)return Math.round(s/60)+' min ago';if(s<129600)return Math.round(s/3600)+' h ago';if(s<2592000)return Math.round(s/86400)+' days ago';return new Date(t).toLocaleDateString()}
+function say(t,bad){var m=$('msg');m.textContent=t;m.className=bad?'bad':'';clearTimeout(say.t);say.t=setTimeout(function(){m.className='hidden'},bad?6000:2600)}
+function pretty(n){var s=String(n).replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim();return s===s.toLowerCase()?s.replace(/\b[a-z]/g,function(c){return c.toUpperCase()}):s}
+function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
+
+/* ---------- state ---------- */
+var CFG=window.APP_CONFIG||{};
+var SELF=(/github\.com\/([^\/]+\/[^\/]+)\//.exec(CFG.updateUrl||'')||[])[1]||'';
+var HTTP=jget('siva_http',{}),ALL=jget('siva_all',[]),STAMP=+LS.get('siva_stamp','0'),STALE=false,BUSY=false,ERR=null;
+var TV=false,LASTK='',CUR=null;
+function owners(){return LS.get('siva_owners','jacksparow25').split(',').map(function(x){return x.trim()}).filter(Boolean)}
+function hidden(){return jget('siva_hidden',[])}
+function showPre(){return LS.get('siva_pre','1')==='1'}
+function showForks(){return LS.get('siva_forks','')==='1'}
+
+/* ---------- GitHub ---------- */
+function api(path,slim){var url='https://api.github.com'+path,c=HTTP[url],h={'Accept':'application/vnd.github+json'},tk=LS.get('siva_token','');
+  if(tk)h.Authorization='Bearer '+tk;if(c&&c.e)h['If-None-Match']=c.e;
+  function fall(e){if(c){STALE=true;return c.d}throw e}
+  return fetch(url,{headers:h}).then(function(r){
+    if(r.status===304&&c)return c.d;
+    if(!r.ok)return r.json().catch(function(){return{}}).then(function(j){var e=new Error((j&&j.message)||('GitHub error '+r.status));e.status=r.status;e.limit=(r.status===403||r.status===429)&&(/rate limit/i.test(e.message)||r.headers.get('x-ratelimit-remaining')==='0');return fall(e)});
+    return r.json().then(function(j){var d=slim?slim(j):j;HTTP[url]={e:r.headers.get('ETag')||'',d:d};return d})
+  },fall)}
+function slimRepos(a){return (a||[]).map(function(r){return{f:r.full_name,n:r.name,d:r.description||'',b:r.default_branch||'main',fk:!!r.fork,ar:!!r.archived,h:r.html_url}})}
+function slimRel(a){var o=[];(a||[]).forEach(function(r){if(r.draft)return;var k=(r.assets||[]).filter(function(x){return /\.apk$/i.test(x.name)}).map(function(x){return{n:x.name,s:x.size,u:x.browser_download_url,a:x.url}});
+  if(k.length)o.push({t:r.tag_name,n:r.name||r.tag_name,d:r.published_at||r.created_at,p:!!r.prerelease,b:String(r.body||'').replace(/\r/g,'').replace(/^#+\s*/gm,'').replace(/\*\*/g,'').slice(0,800),k:k})});
+  o.sort(function(x,y){return new Date(y.d)-new Date(x.d)});return o}
+function listRepos(o){var all=[];function pg(n){return api('/users/'+encodeURIComponent(o)+'/repos?per_page=100&sort=pushed&page='+n,slimRepos).then(function(a){all=all.concat(a);return a.length>=100&&n<5?pg(n+1):all})}return pg(1)}
+function pool(items,n,fn){var i=0,done=0;return new Promise(function(res){if(!items.length)return res();function next(){if(i>=items.length)return;var it=items[i++];fn(it).then(fin,fin)}function fin(){done++;if(done>=items.length)res();else next()}for(var k=0;k<Math.min(n,items.length);k++)next()})}
+
+function loadAll(){
+  if(BUSY)return;BUSY=true;STALE=false;ERR=null;$('sub').textContent='Checking GitHub…';$('hbar').style.width='4%';
+  var repos=[],os=owners();
+  os.reduce(function(p,o){return p.then(function(){return listRepos(o).then(function(a){repos=repos.concat(a)},function(e){ERR=ERR||e})})},Promise.resolve())
+  .then(function(){
+    repos=repos.filter(function(r){return !r.ar&&(showForks()||!r.fk)});var n=0;
+    return pool(repos,4,function(rp){return api('/repos/'+rp.f+'/releases?per_page=30',slimRel).then(function(rel){rp.rel=rel},function(e){rp.rel=null;if(e.limit)ERR=ERR||e}).then(function(){n++;$('hbar').style.width=(8+n*92/repos.length)+'%'})})
+    .then(function(){ALL=repos.filter(function(r){return r.rel&&r.rel.length});if(!ALL.length&&ERR&&jget('siva_all',[]).length)ALL=jget('siva_all',[]);else if(ALL.length||!ERR){LS.set('siva_all',JSON.stringify(ALL))}
+      if(!ERR||ALL.length)STAMP=Date.now();LS.set('siva_stamp',String(STAMP));try{LS.set('siva_http',JSON.stringify(HTTP))}catch(e){}
+      if(LS.get('siva_inited','')!=='1'&&ALL.length&&!ERR){var s={};ALL.forEach(function(r){s[r.f]=r.rel[0].t});LS.set('siva_seen',JSON.stringify(s));LS.set('siva_inited','1')}})
+  }).catch(function(e){ERR=ERR||e}).then(function(){BUSY=false;$('hbar').style.width='100%';setTimeout(function(){$('hbar').style.width='0'},500);render();if(CUR)drawDetail()});
+}
+
+/* ---------- views ---------- */
+function rels(r){var a=showPre()?r.rel:r.rel.filter(function(x){return !x.p});return a}
+function apps(){var h=hidden(),q=$('q').value.trim().toLowerCase();
+  return ALL.filter(function(r){return h.indexOf(r.f)<0&&rels(r).length&&(!q||(pretty(r.n)+' '+r.d).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return new Date(rels(b)[0].d)-new Date(rels(a)[0].d)})}
+function iconHtml(r,cls){return '<span class="ico '+(cls||'')+'" style="background:hsl('+hue(r.n)+',45%,36%)"><b>'+esc(pretty(r.n).charAt(0).toUpperCase())+'</b><img data-ic="1" alt="" src="https://raw.githubusercontent.com/'+esc(r.f)+'/'+esc(r.b)+'/icon.png"></span>'}
+function badge(r){var seen=jget('siva_seen',{}),t=rels(r)[0].t;if(LS.get('siva_inited','')!=='1')return '';if(!(r.f in seen))return '<span class="chip new">NEW</span>';return seen[r.f]!==t?'<span class="chip new">UPDATE</span>':''}
+function render(){
+  var list=apps(),g=$('grid'),keep=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-k');
+  g.innerHTML=list.map(function(r){var v=rels(r)[0],k=v.k[0];return '<button class="tile" type="button" data-k="'+esc(r.f)+'">'+badge(r)+iconHtml(r)+'<span class="tt"><strong>'+esc(pretty(r.n))+(r.f===SELF?'<span class="chip me">this app</span>':'')+'</strong><small>'+esc(v.t)+' · '+kb(k.s)+'</small><small>'+esc(ago(v.d))+'</small></span></button>'}).join('');
+  var em=$('empty');
+  if(!list.length){var o=owners().join(', ');em.classList.remove('hidden');
+    em.textContent=ERR&&!ALL.length?(ERR.limit?'GitHub says the request limit was reached. Wait a while, or add a token in Settings.':(ERR.status===404?'The GitHub account “'+o+'” was not found. Check it in Settings.':'Could not reach GitHub. Check the internet and tap Refresh.')):(ALL.length?'No app matches.':'No app with an APK release was found for '+o+'. Publish an app with its APK and it will show up here.')}
+  else em.classList.add('hidden');
+  var n=list.length;$('sub').textContent=n+(n===1?' app':' apps')+(STAMP?' · '+(STALE||(ERR&&ALL.length)?'saved copy from ':'updated ')+ago(STAMP):'')+(ERR&&ALL.length?(ERR.limit?' · GitHub limit reached':' · offline'):'');
+  if(keep){var e=g.querySelector('[data-k="'+keep.replace(/"/g,'')+'"]');if(e)e.focus()}
+  else if(TV&&document.activeElement===document.body&&g.firstChild&&scope()===document.body)g.firstChild.focus();
+  if(!$('settings').classList.contains('hidden'))drawApps();
+}
+function drawDetail(){
+  var r=ALL.filter(function(x){return x.f===CUR})[0];if(!r||!rels(r).length){closePanel('detail');return}
+  var L=rels(r),lat=L.filter(function(x){return !x.p})[0]||L[0];
+  $('dIco').outerHTML=iconHtml(r).replace('class="ico ','id="dIco" class="ico ');$('dName').textContent=pretty(r.n);$('dDesc').textContent=r.d||r.f;
+  $('dLatest').textContent='⬇ Download latest · '+lat.t+' · '+kb(lat.k[0].s);$('dLatest').onclick=function(){dlStart(lat.k[0],pretty(r.n)+' '+lat.t)};
+  $('dGh').onclick=function(){openWeb(r.h)};
+  $('dCount').textContent=L.length+(L.length===1?' version':' versions');
+  $('dList').innerHTML=L.map(function(v,i){return '<article class="ver"><div class="vh"><b>'+esc(v.t)+'</b>'+(v===lat?'<span class="chip">Latest</span>':'')+(v.p?'<span class="chip">Pre-release</span>':'')+'<span class="d">'+esc(new Date(v.d).toLocaleDateString())+' · '+esc(ago(v.d))+'</span></div>'+(v.b.trim()?'<details><summary>What’s new</summary><pre>'+esc(v.b.trim())+'</pre></details>':'')+
+    '<div class="vb">'+v.k.map(function(a,j){return '<button type="button" data-v="'+i+'" data-a="'+j+'">⬇ Download'+(v.k.length>1?' '+esc(a.n):'')+' · '+kb(a.s)+'</button>'}).join('')+'</div></article>'}).join('');
+  $('dList').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-v]');if(b)dlStart(L[+b.getAttribute('data-v')].k[+b.getAttribute('data-a')],pretty(r.n)+' '+L[+b.getAttribute('data-v')].t)};
+}
+function openApp(f){var r=ALL.filter(function(x){return x.f===f})[0];if(!r)return;CUR=f;LASTK=f;var s=jget('siva_seen',{});s[f]=rels(r)[0].t;LS.set('siva_seen',JSON.stringify(s));drawDetail();$('detail').classList.remove('hidden');$('detail').scrollTop=0;$('dLatest').focus();render()}
+function closePanel(id){$(id).classList.add('hidden');if(id==='detail')CUR=null;var e=LASTK&&$('grid').querySelector('[data-k="'+LASTK.replace(/"/g,'')+'"]');if(id==='settings')e=$('st');if(e)e.focus()}
+function drawApps(){var h=hidden();$('sApps').innerHTML=ALL.length?ALL.map(function(r){var off=h.indexOf(r.f)>=0;return '<div class="ar"><span>'+esc(pretty(r.n))+'</span><button type="button" data-h="'+esc(r.f)+'">'+(off?'Show':'Hide')+'</button></div>'}).join(''):'<p class="note">Nothing yet.</p>'}
+function drawOpts(){$('sPre').textContent='Pre-releases: '+(showPre()?'shown':'hidden');$('sForks').textContent='Forks: '+(showForks()?'included':'skipped');var m=LS.get('siva_tv','auto');['0:auto','1:on','2:off'].forEach(function(x){var p=x.split(':');$('sTv'+p[0]).setAttribute('aria-pressed',m===p[1])})}
+function openSettings(){$('sOwners').value=owners().join(', ');$('sTok').value=LS.get('siva_token','');drawOpts();drawApps();$('settings').classList.remove('hidden');$('settings').scrollTop=0;$('sBack').focus()}
+
+/* ---------- opening links ---------- */
+function openWeb(url){var l=document.createElement('a');l.href=url;l.target='_blank';l.rel='noopener noreferrer';document.body.appendChild(l);l.click();l.remove()}
+function dl(b,n){var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
+
+/* ---------- download (native installer first, then in-app, then browser) ---------- */
+var DLC=null,DLF=0,DLA=null,DLN=null;
+function dlMB(n){return (n/1048576).toFixed(n>=104857600?0:1)+' MB'}
+function dlUi(name,msg,btn,mode){$('dlt').textContent=name;$('dls').textContent=msg;$('dlc').textContent=btn;$('dlc').dataset.m=mode;$('dlc').className=mode==='cancel'?'':'pri'}
+function dlStart(a,title){
+  if(DLC)return say('A download is already running.',true);
+  DLA=a;DLF=0;$('dlb').style.width='0';$('dlw').classList.remove('hidden');if(!$('dld').open)$('dld').showModal();$('dlc').focus();
+  var P=natOk('ApkInstaller')?nat('ApkInstaller'):null;DLN=P;
+  if(P)return dlNative(P,a);dlWeb(a)}
+function dlNative(P,a){
+  dlUi(a.n,'Starting…','Cancel','cancel');DLC={native:1};var h=null;
+  function stop(){if(h&&h.remove)h.remove()}
+  Promise.resolve(P.addListener('progress',function(e){var t=e.total||a.s||0,g=e.got||0;$('dlb').style.width=(t?Math.min(100,g*100/t):0)+'%';$('dls').textContent=dlMB(g)+(t?' of '+dlMB(t)+' · '+Math.round(g*100/t)+'%':'')+(e.speed?' · '+(e.speed/1048576).toFixed(2)+' MB/s':'')})).then(function(x){h=x});
+  P.download({url:a.u,name:a.n}).then(function(r){stop();DLC=null;$('dlb').style.width='100%';dlInstall(P,r.name||a.n)},function(e){stop();DLC=null;var m=String((e&&e.message)||e);
+    if(/cancel/i.test(m)){dlUi(a.n,'Cancelled.','Retry','retry');return}DLF++;dlUi(a.n,'Download failed: '+m+(DLF>=2?' Opening it in the browser instead.':''),'Retry','retry');if(DLF>=2){DLF=0;openWeb(a.u)}})}
+function dlInstall(P,name){dlUi(name,'Downloaded. Opening the installer…','Install','install');
+  P.install({name:name}).then(function(r){if(r&&r.needsPermission)dlUi(name,'Android needs your OK first: allow “Install unknown apps” for Siva’s App Hub, go back here, then choose Install.','Install','install');else dlUi(name,'Installer opened. Confirm the install on screen.','Close','close')},function(e){dlUi(name,'Could not open the installer: '+((e&&e.message)||e),'Install','install')})}
+function dlWeb(a){
+  var ctl=new AbortController();DLC=ctl;dlUi(a.n,'Starting…','Cancel','cancel');
+  function fail(e){DLC=null;var ab=e&&e.name==='AbortError';if(ab){dlUi(a.n,'Cancelled.','Retry','retry');return}DLF++;dlUi(a.n,'Could not download here: '+((e&&e.message)||e)+(DLF>=2?' Failed twice, so it opens as a normal browser download.':''),'Retry','retry');if(DLF>=2){DLF=0;openWeb(a.u)}}
+  var h={'Accept':'application/octet-stream'},tk=LS.get('siva_token','');if(tk)h.Authorization='Bearer '+tk;
+  fetch(a.a,{headers:h,signal:ctl.signal}).then(function(res){if(!res.ok)throw new Error('GitHub error '+res.status);
+    var total=a.s||+res.headers.get('content-length')||0,got=0,chunks=[],last=Date.now(),lg=0,sp=0;
+    function draw(){$('dlb').style.width=(total?Math.min(100,got*100/total):0)+'%';$('dls').textContent=dlMB(got)+(total?' of '+dlMB(total)+' · '+Math.round(got*100/total)+'%':'')+' · '+(sp/1048576).toFixed(2)+' MB/s'}
+    if(!res.body||!res.body.getReader)return res.blob();
+    var rd=res.body.getReader();function pump(){return rd.read().then(function(x){if(x.done)return new Blob(chunks,{type:'application/vnd.android.package-archive'});chunks.push(x.value);got+=x.value.length;var now=Date.now();if(now-last>=400){sp=(got-lg)/((now-last)/1000);lg=got;last=now;draw()}return pump()})}return pump()})
+  .catch(function(e){if(e&&e.name==='AbortError')throw e;var H=nat('CapacitorHttp');if(!H||!H.request)throw e;$('dls').textContent='Trying the phone network instead…';
+    return H.request({url:a.u,method:'GET',responseType:'blob',connectTimeout:30000,readTimeout:300000}).then(function(r){if(!r||r.status>=400)throw new Error('GitHub error '+(r&&r.status));var c=atob(String(r.data).replace(/\s/g,'')),u=new Uint8Array(c.length);for(var i=0;i<c.length;i++)u[i]=c.charCodeAt(i);return new Blob([u],{type:'application/vnd.android.package-archive'})}).catch(function(x){throw new Error(((e&&e.message)||e)+' / '+((x&&x.message)||x))})})
+  .then(function(bl){DLC=null;$('dlb').style.width='100%';DLF=0;dl(bl,a.n);dlUi(a.n,'Downloaded '+dlMB(bl.size)+'. Open it from your Downloads or the notification and tap Install.','Close','close')}).catch(fail)}
+$('dlc').onclick=function(){var m=$('dlc').dataset.m;
+  if(m==='cancel'){if(DLN&&DLN.cancel)DLN.cancel();else if(DLC&&DLC.abort)DLC.abort();return}
+  if(m==='retry'&&DLA){dlStart(DLA);return}
+  if(m==='install'&&DLN){dlInstall(DLN,DLA.n);return}
+  $('dld').close()};
+$('dlw').onclick=function(){if(DLA){$('dld').close();openWeb(DLA.u)}};
+$('dlx').onclick=function(){if(DLC){if(DLN&&DLN.cancel)DLN.cancel();else if(DLC.abort)DLC.abort();DLC=null}DLF=0;$('dld').close()};
+$('dld').addEventListener('cancel',function(e){e.preventDefault();$('dlx').click()});
+
+/* ---------- buttons ---------- */
+$('grid').onclick=function(e){var b=e.target.closest&&e.target.closest('.tile');if(b)openApp(b.getAttribute('data-k'))};
+$('dBack').onclick=function(){closePanel('detail')};$('sBack').onclick=function(){closePanel('settings')};
+$('rf').onclick=function(){loadAll()};$('st').onclick=openSettings;$('q').oninput=render;
+$('sSave').onclick=function(){LS.set('siva_owners',$('sOwners').value.trim()||'jacksparow25');LS.set('siva_token',$('sTok').value.trim());HTTP={};ALL=[];say('Saved. Checking GitHub…');closePanel('settings');loadAll()};
+$('sPre').onclick=function(){LS.set('siva_pre',showPre()?'0':'1');drawOpts();render()};
+$('sForks').onclick=function(){LS.set('siva_forks',showForks()?'':'1');drawOpts();say('Tap Save and refresh to apply.')};
+['auto','on','off'].forEach(function(m,i){$('sTv'+i).onclick=function(){LS.set('siva_tv',m);drawOpts();applyTv();say('TV mode: '+m)}});
+$('sApps').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-h]');if(!b)return;var f=b.getAttribute('data-h'),h=hidden(),i=h.indexOf(f);if(i<0)h.push(f);else h.splice(i,1);LS.set('siva_hidden',JSON.stringify(h));render()};
+
+/* ---------- TV remote, keyboard, back ---------- */
+function detectTv(){var m=LS.get('siva_tv','auto');if(m==='on')return true;if(m==='off')return false;var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;return /\b(TV|AFT|BRAVIA|SmartTV|GoogleTV|CrKey)\b/i.test(navigator.userAgent)||(!touch&&/Android/i.test(navigator.userAgent))}
+function applyTv(){TV=detectTv();document.documentElement.classList.toggle('tv',TV);document.body.classList.toggle('tv',TV);if(TV)document.body.classList.add('kb')}
+function scope(){if($('dld').open)return $('dld');if(!$('settings').classList.contains('hidden'))return $('settings');if(!$('detail').classList.contains('hidden'))return $('detail');return document.body}
+function focusables(root){return [].slice.call(root.querySelectorAll('button,input,summary,a[href]')).filter(function(e){return !e.disabled&&e.offsetParent!==null&&e.getAttribute('type')!=='hidden'&&(root!==document.body||!(e.closest('.panel')||e.closest('dialog')))})}
+function isText(e){return e&&e.tagName==='INPUT'&&/text|search|password/.test(e.type)}
+function move(d){var root=scope(),cur=document.activeElement,list=focusables(root);if(!cur||list.indexOf(cur)<0){if(list.length)list[0].focus();return}
+  var r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,best=null,bs=1e9;
+  list.forEach(function(e){if(e===cur)return;var q=e.getBoundingClientRect(),qx=q.left+q.width/2,qy=q.top+q.height/2,p,s;
+    if(d==='left'||d==='right'){if(Math.min(r.bottom,q.bottom)-Math.max(r.top,q.top)<=0)return;p=d==='right'?qx-cx:cx-qx;if(p<=2)return;s=p+Math.abs(qy-cy)*2}
+    else{p=d==='down'?qy-cy:cy-qy;if(p<=2)return;s=p+Math.abs(qx-cx)*2}
+    if(s<bs){bs=s;best=e}});
+  if(best)best.focus()}
+function goBack(){if($('dld').open){$('dlx').click();return true}if(!$('settings').classList.contains('hidden')){closePanel('settings');return true}if(!$('detail').classList.contains('hidden')){closePanel('detail');return true}return false}
+document.addEventListener('keydown',function(e){
+  var k=e.key,map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Left:'left',Right:'right',Up:'up',Down:'down'};
+  if(map[k]){document.body.classList.add('kb');if(isText(e.target)&&(map[k]==='left'||map[k]==='right'))return;e.preventDefault();move(map[k]);return}
+  if(k==='Escape'||k==='GoBack'||k==='BrowserBack'||(k==='Backspace'&&!isText(e.target))){if(goBack())e.preventDefault()}
+  else if(k==='Tab')document.body.classList.add('kb')});
+['touchstart','mousedown'].forEach(function(t){document.addEventListener(t,function(){if(!TV)document.body.classList.remove('kb')},true)});
+document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.scrollIntoView&&t!==document.body)t.scrollIntoView({block:'nearest',inline:'nearest'})});
+document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.getAttribute('data-ic'))t.remove()},true);
+document.addEventListener('load',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.getAttribute('data-ic'))t.parentNode.classList.add('has')},true);
+var A=nat('App');if(A&&A.addListener)A.addListener('backButton',function(){if(!goBack()&&A.exitApp)A.exitApp()});
+
+/* ---------- start ---------- */
+applyTv();$('ver').textContent=CFG.version?'v'+CFG.version:'';
+render();loadAll();
+if(TV)setTimeout(function(){var f=$('grid').firstChild||$('rf');if(document.activeElement===document.body&&f)f.focus()},300);
+})();
+</script>
+</body>
+</html>
