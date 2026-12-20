@@ -84,6 +84,11 @@ jobs:
               if f.split('"')[1] not in s:
                   feat += '    ' + f + '\n'
           s = s.replace('<application', feat + '    <application', 1)
+          import json
+          appid = json.load(open('capacitor.config.json'))['appId']
+          if 'android:scheme="' + appid + '"' not in s:
+              flt = '<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="' + appid + '" /></intent-filter>'
+              s = s.replace('</activity>', '    ' + flt + '\n        </activity>', 1)
           if 'fileprovider' not in s:
               prov = '<provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" /></provider>'
               s = s.replace('</application>', '    ' + prov + '\n    </application>', 1)
