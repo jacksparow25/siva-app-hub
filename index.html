@@ -75,6 +75,7 @@ dialog{width:min(92vw,560px);border:1px solid var(--line);border-radius:18px;bac
 body.tv #msg{left:64px;right:64px}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}#hbar{transition:none}}
 textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{margin-top:12px}#edd{max-height:92vh;overflow:auto}
+.tabs{display:flex;overflow-x:auto;margin-top:10px;padding-bottom:2px}.tabs button{flex:none;margin-right:8px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}.tabs button:last-child{margin-right:0}.pn{position:absolute;bottom:6px;right:8px;font-size:1.15rem;padding:4px 6px;opacity:.45;line-height:1}.pn.on{opacity:1}
 #wz{max-height:92vh;overflow:auto}#wz h3{margin:0 0 6px}#wz .st{margin:10px 0 0;padding:10px;border:1px solid var(--line);border-radius:12px}#wz .st p{margin:0 0 6px;color:var(--ink);font-size:.92rem}#wz .st .row{margin-top:6px}#wz .big{margin:10px 0 0}
 </style>
 </head>
@@ -89,6 +90,7 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
     <button id="rf" type="button" aria-label="Refresh">⟳ Refresh</button>
     <button id="st" type="button" aria-label="Settings">⚙ Settings</button>
   </div>
+  <nav id="tabs" class="tabs hidden" aria-label="Storages"></nav>
   <div id="hbarw"><div id="hbar"></div></div>
 </header>
 <main id="home"><div id="grid"></div><div id="empty" class="empty hidden"></div></main>
@@ -96,19 +98,43 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
 <section id="detail" class="panel hidden" aria-label="App versions"><div class="wrap">
   <div class="ph"><button id="dBack" type="button">← Back</button><span id="dIco" class="ico"></span><div class="tx"><h2 id="dName"></h2><p id="dDesc"></p></div></div>
   <button id="dLatest" class="pri big" type="button"></button>
-  <div class="row"><button id="dGh" type="button">Open on GitHub</button><button id="dEdit" class="hidden" type="button">✎ Edit</button></div>
+  <div class="row"><button id="dGh" type="button">Open on GitHub</button><button id="dPin" type="button">📌 Pin</button><button id="dEdit" class="hidden" type="button">✎ Edit</button></div>
   <h3 id="dCount" style="margin:18px 0 8px;font-size:1rem"></h3>
   <div id="dList"></div>
 </div></section>
 
 <section id="cloud" class="panel hidden" aria-label="Cloud storage"><div class="wrap">
   <div class="ph"><button id="cBack" type="button">← Back</button><div class="tx"><h2>Cloud storage</h2></div></div>
+</div></section>
+
+<section id="settings" class="panel hidden" aria-label="Settings"><div class="wrap">
+  <div class="ph"><button id="sBack" type="button">← Back</button><div class="tx"><h2>Settings</h2></div></div>
+  <div class="sec"><h3>Where my apps live</h3>
+    <label for="sOwners" class="note" style="margin:0">GitHub account (several: separate with commas)</label>
+    <input id="sOwners" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="sTok" class="note">Token (optional, only if GitHub says the limit was reached)</label>
+    <input id="sTok" type="password" autocomplete="off">
+    <button id="sSave" class="pri big" type="button">Save and refresh</button>
+    <p class="note">Every public repository of that account with an APK in a release shows up here by itself. Publish a new app or a new version and it appears on the next refresh.</p>
+  </div>
+  <div class="sec"><h3>Shared list</h3>
+    <label for="sCat" class="note" style="margin:0">Hub repository (holds catalog.json, the list everybody sees)</label>
+    <input id="sCat" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p id="sOwn" class="note"></p><div id="sAcc"></div>
+    <p class="note">Owner mode needs the token above, with write access to that repository.</p>
+  </div>
+  <div class="sec"><h3>Options</h3>
+    <div class="row"><button id="sPre" type="button"></button><button id="sForks" type="button"></button></div>
+    <p class="note" style="margin-top:12px">TV mode (big tiles, remote control)</p>
+    <div class="row"><button id="sTv0" type="button">Auto</button><button id="sTv1" type="button">On</button><button id="sTv2" type="button">Off</button></div>
+  </div>
+<div id="cSec">
   <div class="sec"><h3>Connect an account</h3>
-    <div class="row"><button id="cAg" type="button">＋ Google</button><button id="cAd" type="button">＋ Dropbox</button><button id="cAo" type="button">＋ OneDrive</button></div>
+    <div class="row"><button id="cAg" type="button">＋ Google</button><button id="cAd" type="button">＋ Dropbox</button><button id="cAo" type="button">＋ OneDrive</button><button id="cAb" type="button">＋ Box</button></div>
     <p class="note">Sign in as many accounts as you like, for example 5 to 7 Google accounts. Every APK in each account shows up in this hub.</p>
     <details style="margin-top:10px"><summary>Advanced: app IDs and help</summary>
       <div class="row"><button id="cWg" type="button">Google help</button><button id="cWd" type="button">Dropbox help</button><button id="cWo" type="button">OneDrive help</button></div>
-      <div class="row"><button id="cWt" type="button">Google: add test users</button></div>
+      <div class="row"><button id="cWb" type="button">Box help</button><button id="cWt" type="button">Google: add test users</button></div>
       <label for="cIg" class="note">Google client ID (iOS type, bundle ID com.siva.apphub)</label>
       <input id="cIg" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
       <label for="cId" class="note">Dropbox app key</label>
@@ -140,29 +166,7 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
     <button id="cKs" class="pri big" type="button">Save keys</button>
     <p class="note">MediaFire needs no key. Without a key, a single file link still works: it opens in the browser to download.</p>
   </div>
-</div></section>
-
-<section id="settings" class="panel hidden" aria-label="Settings"><div class="wrap">
-  <div class="ph"><button id="sBack" type="button">← Back</button><div class="tx"><h2>Settings</h2></div></div>
-  <div class="sec"><h3>Where my apps live</h3>
-    <label for="sOwners" class="note" style="margin:0">GitHub account (several: separate with commas)</label>
-    <input id="sOwners" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <label for="sTok" class="note">Token (optional, only if GitHub says the limit was reached)</label>
-    <input id="sTok" type="password" autocomplete="off">
-    <button id="sSave" class="pri big" type="button">Save and refresh</button>
-    <p class="note">Every public repository of that account with an APK in a release shows up here by itself. Publish a new app or a new version and it appears on the next refresh.</p>
-  </div>
-  <div class="sec"><h3>Shared list</h3>
-    <label for="sCat" class="note" style="margin:0">Hub repository (holds catalog.json, the list everybody sees)</label>
-    <input id="sCat" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <p id="sOwn" class="note"></p><div id="sAcc"></div>
-    <p class="note">Owner mode needs the token above, with write access to that repository.</p>
-  </div>
-  <div class="sec"><h3>Options</h3>
-    <div class="row"><button id="sPre" type="button"></button><button id="sForks" type="button"></button></div>
-    <p class="note" style="margin-top:12px">TV mode (big tiles, remote control)</p>
-    <div class="row"><button id="sTv0" type="button">Auto</button><button id="sTv1" type="button">On</button><button id="sTv2" type="button">Off</button></div>
-  </div>
+</div>
   <div class="sec"><h3>Apps found</h3><div id="sApps"></div><p class="note">Hide an app to keep it off the home screen.</p></div>
 <section id="updCard"><h2>App updates</h2><p id="updVer"></p><p id="updMsg">Tap Check for updates.</p><div id="updBarWrap" class="hidden"><div id="updBar"></div></div><button id="updCheckBtn" type="button">Check for updates</button><button id="updInstallBtn" class="hidden" type="button">Download &amp; install</button><label><input type="checkbox" id="updAuto"> Check when app opens</label><input id="updUrl" class="hidden"></section>
 </div></section>
@@ -192,8 +196,14 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
   <h3 id="wzt"></h3>
   <p class="note" id="wzn" style="margin:0 0 4px"></p>
   <div id="wzs"></div>
-  <label for="wzi" class="note">Paste the ID here</label>
+  <label for="wzi" id="wzl" class="note">Paste the ID here</label>
   <input id="wzi" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div id="wzb" class="hidden">
+    <label for="wzi2" class="note">Box client secret</label>
+    <input id="wzi2" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="wzi3" class="note">Your redirect page address (https://…/redirect.html)</label>
+    <input id="wzi3" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
   <button id="wzo" class="pri big" type="button">Save and sign in</button>
   <button id="wzx" class="big" type="button">Close</button>
 </dialog>
@@ -270,16 +280,26 @@ function loadAll(){
 function rels(r){var a=showPre()?r.rel:r.rel.filter(function(x){return !x.p});return a}
 function lastD(r){var v=rels(r)[0];return v?(+new Date(v.d)||0):0}
 function ALLX(){return ALL.concat(CLOUD)}
-function apps(){var h=hidden(),q=$('q').value.trim().toLowerCase();
-  return ALLX().filter(function(r){return h.indexOf(r.f)<0&&!r.hid&&(rels(r).length||r.link)&&(!q||(title(r)+' '+r.d).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return (b.pin?1:0)-(a.pin?1:0)||lastD(b)-lastD(a)})}
+var TAB=LS.get('siva_tab','gh');
+function isPin(r){return !!r.pin||jget('siva_pins',[]).indexOf(r.f)>=0}
+function tabOf(r){var m=/^cloud:([^:]*):/.exec(r.f||'');return r.cloud&&m?m[1]:'gh'}
+function baseApps(){var h=hidden();return ALLX().filter(function(r){return h.indexOf(r.f)<0&&!r.hid&&(rels(r).length||r.link)})}
+function apps(){var q=$('q').value.trim().toLowerCase(),l=baseApps();
+  if(q)l=l.filter(function(r){return (title(r)+' '+r.d).toLowerCase().indexOf(q)>=0});else l=l.filter(function(r){return tabOf(r)===TAB});
+  return l.sort(function(a,b){return (isPin(b)?1:0)-(isPin(a)?1:0)||lastD(b)-lastD(a)})}
+function drawTabs(){var T=$('tabs'),C=CS||[];if(!C.length){T.classList.add('hidden');TAB='gh';return}
+  if(TAB!=='gh'&&!C.some(function(s){return s.id===TAB}))TAB='gh';
+  var l=baseApps(),n={};l.forEach(function(r){var t=tabOf(r);n[t]=(n[t]||0)+1});
+  T.innerHTML='<button type="button" data-t="gh" aria-pressed="'+(TAB==='gh')+'">GitHub · '+(n.gh||0)+'</button>'+C.map(function(s){return '<button type="button" data-t="'+esc(s.id)+'" aria-pressed="'+(TAB===s.id)+'">☁ '+esc(s.name||CKN[s.kind])+' · '+(n[s.id]||0)+'</button>'}).join('');T.classList.remove('hidden')}
+function togglePin(f){var p=jget('siva_pins',[]),i=p.indexOf(f);if(i<0)p.push(f);else p.splice(i,1);LS.set('siva_pins',JSON.stringify(p));render();if(CUR===f)drawDetail()}
 function iconHtml(r,cls){var src=r.ic||(r.link||r.cloud?'':'https://raw.githubusercontent.com/'+r.f+'/'+r.b+'/icon.png');return '<span class="ico '+(cls||'')+'" style="background:hsl('+hue(r.n)+',45%,36%)"><b>'+esc(title(r).charAt(0).toUpperCase())+'</b>'+(src?'<img data-ic="1" alt="" src="'+esc(src)+'">':'')+'</span>'}
 function badge(r){var seen=jget('siva_seen',{}),v0=rels(r)[0];if(!v0)return '';var t=v0.t;if(LS.get('siva_inited','')!=='1')return '';if(!(r.f in seen))return '<span class="chip new">NEW</span>';return seen[r.f]!==t?'<span class="chip new">UPDATE</span>':''}
 function render(){
-  var list=apps(),g=$('grid'),keep=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-k');
-  g.innerHTML=list.map(function(r){var v=rels(r)[0],k=v&&v.k[0];return '<button class="tile" type="button" data-k="'+esc(r.f)+'">'+badge(r)+iconHtml(r)+'<span class="tt"><strong>'+esc(title(r))+(r.f===SELF?'<span class="chip me">this app</span>':'')+'</strong><small>'+(v?esc(v.t)+' · '+kb(k.s):'No download yet')+'</small><small>'+esc(r.lb||(v?ago(v.d):''))+'</small></span></button>'}).join('');
+  drawTabs();var list=apps(),g=$('grid'),keep=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-k');
+  g.innerHTML=list.map(function(r){var v=rels(r)[0],k=v&&v.k[0];return '<button class="tile" type="button" data-k="'+esc(r.f)+'">'+badge(r)+iconHtml(r)+'<span class="tt"><strong>'+esc(title(r))+(r.f===SELF?'<span class="chip me">this app</span>':'')+'</strong><small>'+(v?esc(v.t)+' · '+kb(k.s):'No download yet')+'</small><small>'+esc(r.lb||(v?ago(v.d):''))+'</small></span><span class="pn'+(isPin(r)?' on':'')+'" role="button" data-pin="'+esc(r.f)+'" aria-label="'+(isPin(r)?'Unpin':'Pin')+'">'+(isPin(r)?'📌':'☆')+'</span></button>'}).join('');
   var em=$('empty');
   if(!list.length){var o=owners().join(', ');em.classList.remove('hidden');
-    em.textContent=ERR&&!ALL.length?(ERR.limit?'GitHub says the request limit was reached. Wait a while, or add a token in Settings.':(ERR.status===404?'The GitHub account “'+o+'” was not found. Check it in Settings.':'Could not reach GitHub. Check the internet and tap Refresh.')):(ALL.length?'No app matches.':'No app with an APK release was found for '+o+'. Publish an app with its APK and it will show up here.')}
+    em.textContent=(TAB!=='gh'&&!$('q').value.trim())?'No apps read from this storage yet. Open Settings > Cloud storage and tap Read.':ERR&&!ALL.length?(ERR.limit?'GitHub says the request limit was reached. Wait a while, or add a token in Settings.':(ERR.status===404?'The GitHub account “'+o+'” was not found. Check it in Settings.':'Could not reach GitHub. Check the internet and tap Refresh.')):(ALL.length?'No app matches.':'No app with an APK release was found for '+o+'. Publish an app with its APK and it will show up here.')}
   else em.classList.add('hidden');
   var n=list.length;$('sub').textContent=n+(n===1?' app':' apps')+(STAMP?' · '+(STALE||(ERR&&ALL.length)?'saved copy from ':'updated ')+ago(STAMP):'')+(ERR&&ALL.length?(ERR.limit?' · GitHub limit reached':' · offline'):'');
   if(keep){var e=g.querySelector('[data-k="'+keep.replace(/"/g,'')+'"]');if(e)e.focus()}
@@ -291,7 +311,7 @@ function drawDetail(){
   var L=rels(r),lat=L.filter(function(x){return !x.p})[0]||L[0];
   $('dIco').outerHTML=iconHtml(r).replace('class="ico ','id="dIco" class="ico ');$('dName').textContent=title(r);$('dDesc').textContent=[r.lb,r.d||(r.link?'':r.f)].filter(Boolean).join(' · ');
   $('dLatest').classList.toggle('hidden',!lat);if(lat){$('dLatest').textContent='⬇ Download latest · '+lat.t+' · '+(lat.k[0].s?kb(lat.k[0].s):'APK');$('dLatest').onclick=function(){dlStart(lat.k[0],title(r)+' '+lat.t)}}
-  $('dGh').classList.toggle('hidden',!r.h);$('dGh').onclick=function(){openWeb(r.h)};$('dEdit').onclick=function(){edOpen(r)};if(r.cloud)$('dEdit').classList.add('hidden');else $('dEdit').classList.toggle('hidden',!OWN);
+  $('dGh').classList.toggle('hidden',!r.h);$('dGh').onclick=function(){openWeb(r.h)};$('dEdit').onclick=function(){edOpen(r)};$('dPin').textContent=isPin(r)?'📌 Unpin':'📌 Pin to top';if(r.cloud)$('dEdit').classList.add('hidden');else $('dEdit').classList.toggle('hidden',!OWN);
   $('dCount').textContent=L.length?L.length+(L.length===1?' version':' versions'):'No download yet';
   $('dList').innerHTML=L.map(function(v,i){return '<article class="ver"><div class="vh"><b>'+esc(v.t)+'</b>'+(v===lat?'<span class="chip">Latest</span>':'')+(v.p?'<span class="chip">Pre-release</span>':'')+'<span class="d">'+esc(dstr(v.d))+(v.d?' · '+esc(ago(v.d)):'')+'</span></div>'+(v.b.trim()?'<details><summary>What’s new</summary><pre>'+esc(v.b.trim())+'</pre></details>':'')+
     '<div class="vb">'+v.k.map(function(a,j){return '<button type="button" data-v="'+i+'" data-a="'+j+'">⬇ Download'+(v.k.length>1?' '+esc(a.n):'')+(a.s?' · '+kb(a.s):'')+'</button>'}).join('')+'</div></article>'}).join('');
@@ -301,7 +321,7 @@ function openApp(f){var r=ALLX().filter(function(x){return x.f===f})[0];if(!r)re
 function closePanel(id){$(id).classList.add('hidden');if(id==='detail')CUR=null;var e=LASTK&&$('grid').querySelector('[data-k="'+LASTK.replace(/"/g,'')+'"]');if(id==='settings')e=$('st');if(id==='cloud')e=$('cl');if(e)e.focus()}
 function drawApps(){var h=hidden();$('sApps').innerHTML=ALLX().length?ALLX().map(function(r){var off=h.indexOf(r.f)>=0;return '<div class="ar"><span>'+esc(title(r))+'</span><button type="button" data-h="'+esc(r.f)+'">'+(off?'Show':'Hide')+'</button></div>'}).join(''):'<p class="note">Nothing yet.</p>'}
 function drawOpts(){$('sPre').textContent='Pre-releases: '+(showPre()?'shown':'hidden');$('sForks').textContent='Forks: '+(showForks()?'included':'skipped');var m=LS.get('siva_tv','auto');['0:auto','1:on','2:off'].forEach(function(x){var p=x.split(':');$('sTv'+p[0]).setAttribute('aria-pressed',m===p[1])})}
-function openSettings(){$('sOwners').value=owners().join(', ');$('sTok').value=LS.get('siva_token','');$('sCat').value=CATREPO();drawOpts();ownUi();drawApps();$('settings').classList.remove('hidden');$('settings').scrollTop=0;$('sBack').focus()}
+function openSettings(){cLoad();$('sOwners').value=owners().join(', ');$('sTok').value=LS.get('siva_token','');$('sCat').value=CATREPO();drawOpts();ownUi();drawApps();$('settings').classList.remove('hidden');$('settings').scrollTop=0;$('sBack').focus()}
 
 /* ---------- opening links ---------- */
 function openWeb(url){var l=document.createElement('a');l.href=url;l.target='_blank';l.rel='noopener noreferrer';document.body.appendChild(l);l.click();l.remove()}
@@ -349,7 +369,9 @@ $('dlx').onclick=function(){if(DLC){if(DLN&&DLN.cancel)DLN.cancel();else if(DLC.
 $('dld').addEventListener('cancel',function(e){e.preventDefault();$('dlx').click()});
 
 /* ---------- buttons ---------- */
-$('grid').onclick=function(e){var b=e.target.closest&&e.target.closest('.tile');if(b)openApp(b.getAttribute('data-k'))};
+$('grid').onclick=function(e){var p=e.target.closest&&e.target.closest('[data-pin]');if(p)return void togglePin(p.getAttribute('data-pin'));var b=e.target.closest&&e.target.closest('.tile');if(b)openApp(b.getAttribute('data-k'))};
+$('tabs').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-t]');if(!b)return;TAB=b.getAttribute('data-t');LS.set('siva_tab',TAB);render();window.scrollTo(0,0)};
+$('dPin').onclick=function(){if(CUR)togglePin(CUR)};
 $('dBack').onclick=function(){closePanel('detail')};$('sBack').onclick=function(){closePanel('settings')};
 $('rf').onclick=function(){loadAll()};$('st').onclick=openSettings;$('q').oninput=render;
 $('sSave').onclick=function(){LS.set('siva_owners',$('sOwners').value.trim()||'jacksparow25');LS.set('siva_token',$('sTok').value.trim());LS.set('siva_catrepo',$('sCat').value.trim()||'jacksparow25/Sivas-App-Hub');HTTP={};ALL=[];checkOwn();say('Saved. Checking GitHub…');closePanel('settings');loadAll()};
@@ -410,7 +432,8 @@ function cloudScan(quiet,only){if(CBUSY||!CS.length)return Promise.resolve();CBU
       function(e){CST[s.id]='Failed: '+((e&&e.message)||e);var old=CLOUD.filter(function(r){return r.f.indexOf('cloud:'+s.id+':')===0});got=got.concat(old)})},Promise.resolve())
   .then(function(){var ids=list.map(function(s){return s.id});CLOUD=(only?keep:[]).concat(got);if(!only)CLOUD=got;CLOUD=CLOUD.filter(function(r,i,a){return a.map(function(x){return x.f}).indexOf(r.f)===i});LS.set('siva_cloudapps',JSON.stringify(CLOUD));LS.set('siva_cloud',JSON.stringify(CS));CBUSY=false;
     $('cSt').textContent=CLOUD.length+(CLOUD.length===1?' app':' apps')+' from cloud storage · '+new Date().toLocaleTimeString();render();if(CUR)drawDetail();if(!$('cloud').classList.contains('hidden'))cDraw()},function(){CBUSY=false})}
-function openCloud(){$('cIg').value=LS.get('siva_cid_gdrive','');$('cId').value=LS.get('siva_cid_dropbox','');$('cIo').value=LS.get('siva_cid_onedrive','');$('cGk').value=LS.get('siva_gkey','');$('cBt').value=LS.get('siva_boxtok','');cDraw();$('cloud').classList.remove('hidden');$('cloud').scrollTop=0;$('cBack').focus()}
+function cLoad(){$('cIg').value=LS.get('siva_cid_gdrive','');$('cId').value=LS.get('siva_cid_dropbox','');$('cIo').value=LS.get('siva_cid_onedrive','');$('cGk').value=LS.get('siva_gkey','');$('cBt').value=LS.get('siva_boxtok','');cDraw()}
+function openCloud(){cLoad();openSettings();setTimeout(function(){$('cSec').scrollIntoView()},60)}
 $('cl').onclick=openCloud;$('cBack').onclick=function(){closePanel('cloud')};
 [1,2,3,4].forEach(function(i){$('cK'+i).onclick=function(){CK=i;cDraw()}});
 $('cUrl').oninput=function(){var u=$('cUrl').value.trim();if(/^https?:\/\//i.test(u)){var k=cKind(u);CK=['','gdrive','mediafire','box','link'].indexOf(k);cDraw()}};
@@ -431,10 +454,11 @@ $('cKs').onclick=function(){LS.set('siva_gkey',$('cGk').value.trim());LS.set('si
 
 /* ---------- sign in to cloud accounts (many accounts, many clouds) ---------- */
 var OA=null;
-var PROV={gdrive:{auth:'https://accounts.google.com/o/oauth2/v2/auth',tok:'https://oauth2.googleapis.com/token',scope:'https://www.googleapis.com/auth/drive.readonly email',ru:'com.siva.apphub:/oauth2redirect',x:'&access_type=offline&prompt=select_account%20consent'},
+var PROV={box:{auth:'https://account.box.com/api/oauth2/authorize',tok:'https://api.box.com/oauth2/token',scope:'',ru:'',x:'',np:1},gdrive:{auth:'https://accounts.google.com/o/oauth2/v2/auth',tok:'https://oauth2.googleapis.com/token',scope:'https://www.googleapis.com/auth/drive.readonly email',ru:'com.siva.apphub:/oauth2redirect',x:'&access_type=offline&prompt=select_account%20consent'},
   dropbox:{auth:'https://www.dropbox.com/oauth2/authorize',tok:'https://api.dropboxapi.com/oauth2/token',scope:'',ru:'com.siva.apphub://oauth',x:'&token_access_type=offline&force_reauthentication=true'},
   onedrive:{auth:'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',tok:'https://login.microsoftonline.com/common/oauth2/v2.0/token',scope:'Files.Read offline_access User.Read',ru:'com.siva.apphub://oauth',x:'&prompt=select_account',rs:1}};
-var CLIENT={gdrive:'',dropbox:'',onedrive:''};
+var CLIENT={box:'',gdrive:'',dropbox:'',onedrive:''};
+function ruOf(k){return k==='box'?LS.get('siva_box_ru',''):PROV[k].ru}
 function cid(k){return LS.get('siva_cid_'+k,'')||CLIENT[k]||''}
 function rnd(n){var a=new Uint8Array(n),o='';crypto.getRandomValues(a);for(var i=0;i<n;i++)o+='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'.charAt(a[i]%66);return o}
 function pkce(v){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)).then(function(h){var b='',u=new Uint8Array(h);for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')})}
@@ -443,11 +467,12 @@ function ctok(url,o){var H=nat('CapacitorHttp');
   function viaFetch(){var f=new URLSearchParams();Object.keys(o).forEach(function(k){f.append(k,o[k])});return fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:f.toString()}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw bad(j,r.status);return j})})}
   if(!H||!H.request)return viaFetch();
   return H.request({url:url,method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},data:o,responseType:'json',connectTimeout:30000,readTimeout:60000}).then(function(r){var j=typeof r.data==='string'?JSON.parse(r.data):r.data;if(!r||r.status>=400)throw bad(j,r&&r.status);return j},function(e){if(e&&e.http)throw e;return viaFetch()})}
-function oaConnect(k){var P=PROV[k],c=cid(k);if(!c){return wzOpen(k)}
+function oaConnect(k){var P=PROV[k],c=cid(k);if(!c||(k==='box'&&(!LS.get('siva_box_sec','')||!LS.get('siva_box_ru',''))))return wzOpen(k);
   var ver=rnd(64),st=rnd(20);return pkce(ver).then(function(ch){OA={k:k,ver:ver,st:st,cid:c};LS.set('siva_oa',JSON.stringify(OA));
-    var url=P.auth+'?response_type=code&client_id='+encodeURIComponent(c)+'&redirect_uri='+encodeURIComponent(P.ru)+(P.scope?'&scope='+encodeURIComponent(P.scope):'')+'&state='+st+'&code_challenge='+ch+'&code_challenge_method=S256'+P.x;
+    var url=P.auth+'?response_type=code&client_id='+encodeURIComponent(c)+'&redirect_uri='+encodeURIComponent(ruOf(k))+(P.scope?'&scope='+encodeURIComponent(P.scope):'')+'&state='+st+(P.np?'':'&code_challenge='+ch+'&code_challenge_method=S256')+P.x;
     var B=nat('Browser');if(B&&B.open)B.open({url:url});else openWeb(url)},function(){say('Sign-in is not possible here.',true)})}
 function oaWho(k,t){var A={Authorization:'Bearer '+t};
+  if(k==='box')return cjson('https://api.box.com/2.0/users/me',A).then(function(j){return j.login||j.name||''});
   if(k==='gdrive')return cjson('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)',A).then(function(j){return (j.user&&(j.user.emailAddress||j.user.displayName))||''});
   if(k==='dropbox')return cjson('https://api.dropboxapi.com/2/users/get_current_account',A,'POST').then(function(j){return j.email||(j.name&&j.name.display_name)||''});
   return cjson('https://graph.microsoft.com/v1.0/me?$select=userPrincipalName,displayName',A).then(function(j){return j.userPrincipalName||j.displayName||''})}
@@ -456,7 +481,8 @@ function oaDone(url){url=String(url||'');if(url.indexOf('com.siva.apphub')!==0)r
   var p=new URLSearchParams(url.split('#')[0].split('?')[1]||''),o=OA||jget('siva_oa',null);if(!o||p.get('state')!==o.st)return;OA=null;LS.set('siva_oa','');
   if(p.get('error'))return say('Sign-in stopped: '+p.get('error'),true);
   var P=PROV[o.k];say('Signing in…');
-  ctok(P.tok,{grant_type:'authorization_code',code:p.get('code'),redirect_uri:P.ru,client_id:o.cid,code_verifier:o.ver}).then(function(j){
+  var q={grant_type:'authorization_code',code:p.get('code'),redirect_uri:ruOf(o.k),client_id:o.cid};if(!P.np)q.code_verifier=o.ver;if(o.k==='box')q.client_secret=LS.get('siva_box_sec','');
+  ctok(P.tok,q).then(function(j){
     var at=j.access_token,exp=Date.now()+(+j.expires_in||3600)*1000;
     return oaWho(o.k,at).catch(function(){return ''}).then(function(who){who=who||CKN[o.k];
       var s=CS.filter(function(x){return x.acct&&x.kind===o.k&&x.name===who})[0];if(!s){s={id:o.k+'-'+Date.now().toString(36),kind:o.k,acct:1,name:who,url:'',ref:''};CS.push(s)}
@@ -464,21 +490,23 @@ function oaDone(url){url=String(url||'');if(url.indexOf('com.siva.apphub')!==0)r
       say(s.rt?'Connected '+who:'Connected '+who+', but without long sign-in. It will ask again in an hour.',!s.rt);cDraw();cloudScan(false,s.id)})}).catch(function(e){say('Sign-in failed: '+((e&&e.message)||e),true)})}
 function oaToken(s){if(s.at&&s.exp>Date.now()+60000)return Promise.resolve(s.at);var P=PROV[s.kind];
   if(!s.rt)return Promise.reject(new Error('Sign in again (no saved login)'));
-  var o={grant_type:'refresh_token',refresh_token:s.rt,client_id:cid(s.kind)};if(P.rs)o.scope=P.scope;
+  var o={grant_type:'refresh_token',refresh_token:s.rt,client_id:cid(s.kind)};if(P.rs)o.scope=P.scope;if(s.kind==='box')o.client_secret=LS.get('siva_box_sec','');
   return ctok(P.tok,o).then(function(j){s.at=j.access_token;s.exp=Date.now()+(+j.expires_in||3600)*1000;if(j.refresh_token)s.rt=j.refresh_token;LS.set('siva_cloud',JSON.stringify(CS));return s.at},function(e){throw new Error('Sign in again ('+((e&&e.message)||e)+')')})}
 function oaScan(s){return oaToken(s).then(function(t){var A={Authorization:'Bearer '+t},out=[];
   if(s.kind==='gdrive'){var q=encodeURIComponent("(mimeType='application/vnd.android.package-archive' or name contains 'apk') and trashed=false");
     function pg(tk,n){return cjson('https://www.googleapis.com/drive/v3/files?q='+q+'&fields='+encodeURIComponent('nextPageToken,files(id,name,size,modifiedTime)')+'&pageSize=200&corpora=allDrives&includeItemsFromAllDrives=true&supportsAllDrives=true'+(tk?'&pageToken='+encodeURIComponent(tk):''),A).then(function(j){(j.files||[]).forEach(function(f){if(isApk(f.name))out.push({n:f.name,s:+f.size||0,d:f.modifiedTime||'',u:'https://drive.google.com/file/d/'+f.id+'/view',a:'https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media&supportsAllDrives=true',res:1,ga:s.id})});return j.nextPageToken&&n<4?pg(j.nextPageToken,n+1):out})}
     return pg('',1)}
   if(s.kind==='dropbox')return cjson('https://api.dropboxapi.com/2/files/search_v2',A,'POST',{query:'apk',options:{file_extensions:['apk'],max_results:200,file_status:'active'}}).then(function(j){return (j.matches||[]).map(function(m){return m.metadata&&m.metadata.metadata}).filter(function(f){return f&&f['.tag']==='file'&&isApk(f.name)}).map(function(f){return{n:f.name,s:+f.size||0,d:f.server_modified||'',u:'https://www.dropbox.com/home'+(f.path_display||''),a:'',res:1,ga:s.id,p:f.id}})});
+  if(s.kind==='box'){function pgb(n){return cjson('https://api.box.com/2.0/search?query=apk&type=file&file_extensions=apk&limit=200&offset='+(n*200)+'&fields=id,name,size,modified_at',A).then(function(j){var e=j.entries||[];e.forEach(function(f){if(isApk(f.name))out.push({n:f.name,s:+f.size||0,d:f.modified_at||'',u:'https://app.box.com/file/'+f.id,a:'',res:1,ga:s.id,p:f.id})});return e.length>=200&&n<3?pgb(n+1):out})}return pgb(0)}
   function pgo(u,n){return cjson(u,A).then(function(j){(j.value||[]).forEach(function(f){if(f.file&&isApk(f.name))out.push({n:f.name,s:+f.size||0,d:f.lastModifiedDateTime||'',u:f.webUrl||'https://onedrive.live.com',a:'',res:1,ga:s.id,p:f.id})});return j['@odata.nextLink']&&n<4?pgo(j['@odata.nextLink'],n+1):out})}
   return pgo("https://graph.microsoft.com/v1.0/me/drive/root/search(q='.apk')?$top=200&$select=id,name,size,lastModifiedDateTime,webUrl,file",1)})}
 function cRes(a){var s=CS.filter(function(x){return x.id===a.ga})[0];if(!s)return Promise.reject(new Error('Account not found. Connect it again.'));
   return oaToken(s).then(function(t){var A={Authorization:'Bearer '+t};
     if(s.kind==='gdrive')return Object.assign({},a,{h:A});
+    if(s.kind==='box')return cjson('https://api.box.com/2.0/files/'+encodeURIComponent(a.p)+'?fields=download_url',A).then(function(j){if(!j.download_url)throw new Error('No download link.');return Object.assign({},a,{a:j.download_url,u:j.download_url})});
     if(s.kind==='dropbox')return cjson('https://api.dropboxapi.com/2/files/get_temporary_link',A,'POST',{path:a.p}).then(function(j){return Object.assign({},a,{a:j.link,u:j.link})});
     return cjson('https://graph.microsoft.com/v1.0/me/drive/items/'+encodeURIComponent(a.p),A).then(function(j){var l=j['@microsoft.graph.downloadUrl'];if(!l)throw new Error('No download link.');return Object.assign({},a,{a:l,u:l})})})}
-$('cAg').onclick=function(){oaConnect('gdrive')};$('cAd').onclick=function(){oaConnect('dropbox')};$('cAo').onclick=function(){oaConnect('onedrive')};
+$('cAg').onclick=function(){oaConnect('gdrive')};$('cAd').onclick=function(){oaConnect('dropbox')};$('cAo').onclick=function(){oaConnect('onedrive')};$('cAb').onclick=function(){oaConnect('box')};
 $('cIs').onclick=function(){LS.set('siva_cid_gdrive',$('cIg').value.trim());LS.set('siva_cid_dropbox',$('cId').value.trim());LS.set('siva_cid_onedrive',$('cIo').value.trim());say('IDs saved.')};
 
 /* ---------- easy setup helper (step by step, no typing of unknown terms) ---------- */
@@ -490,6 +518,12 @@ gdrive:{t:'Google sign-in: one-time setup',n:'Do this once (about 5 minutes). Af
 {x:'Test users: tap + Add users, type every Google account you want to connect (one per line), then Save. Do this again whenever you add a new account.',u:'https://console.cloud.google.com/auth/audience?project=apps-hub-518307'},
 {x:'Credentials > Create credentials > OAuth client ID. Type: iOS. For Bundle ID paste this:',u:'https://console.cloud.google.com/auth/clients',c:'com.siva.apphub'},
 {x:'Copy the Client ID it shows and paste it below.'}]},
+box:{t:'Box sign-in: one-time setup',n:'Box needs a web address to return to the app, so this has 5 steps. Do it once.',s:[
+{x:'In your GitHub repo, add the file redirect.html (I gave it with the app). Then Settings > Pages > Deploy from a branch > main > / (root) > Save.',u:'https://github.com'},
+{x:'Your redirect address is https://YOURNAME.github.io/REPONAME/redirect.html (use your GitHub name and repo name). Open it once; it should say Returning to the app.'},
+{x:'Open Box Developer Console. New App > Custom App > User Authentication (OAuth 2.0).',u:'https://app.box.com/developers/console'},
+{x:'Configuration tab: paste your redirect address under OAuth 2.0 Redirect URIs. Tick Read all files and folders stored in Box. Save.'},
+{x:'Copy the Client ID and Client Secret from the same tab and paste all three below.'}]},
 dropbox:{t:'Dropbox sign-in: one-time setup',n:'Do this once. After that, adding every Dropbox account is just tap and allow.',s:[
 {x:'Open Dropbox App Console. Choose Scoped access, Full Dropbox, any app name.',u:'https://www.dropbox.com/developers/apps/create'},
 {x:'Permissions tab: tick files.metadata.read, files.content.read and account_info.read, then Submit.'},
@@ -502,15 +536,16 @@ onedrive:{t:'OneDrive sign-in: one-time setup',n:'Do this once. After that, addi
 {x:'Copy the Application (client) ID from Overview and paste it below.'}]}};
 function wzOpen(k){WZK=k;var d=WZD[k];$('wzt').textContent=d.t;$('wzn').textContent=d.n;
   $('wzs').innerHTML=d.s.map(function(p,i){return '<div class="st"><p><b>'+(i+1)+'.</b> '+esc(p.x)+'</p>'+((p.u||p.c)?'<div class="row">'+(p.u?'<button type="button" data-wu="'+esc(p.u)+'">Open page</button>':'')+(p.c?'<button type="button" data-wc="'+esc(p.c)+'">Copy '+esc(p.c)+'</button>':'')+'</div>':'')+'</div>'}).join('');
-  $('wzi').value=LS.get('siva_cid_'+k,'');if(!$('wz').open)$('wz').showModal();return false}
+  $('wzi').value=LS.get('siva_cid_'+k,'');var bx=k==='box';$('wzb').classList.toggle('hidden',!bx);$('wzl').textContent=bx?'Box client ID':'Paste the ID here';$('wzi2').value=LS.get('siva_box_sec','');$('wzi3').value=LS.get('siva_box_ru','');if(!$('wz').open)$('wz').showModal();return false}
 function wzCopy(t){function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();say('Copied')}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){say('Copied')},fb);else fb()}
 $('wzs').onclick=function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.getAttribute('data-wu'))return void openWeb(b.getAttribute('data-wu'));if(b.getAttribute('data-wc'))wzCopy(b.getAttribute('data-wc'))};
 $('wzo').onclick=function(){var v=$('wzi').value.trim().replace(/\s+/g,'');if(v.length<8)return say('Paste the ID from the last step first.',true);
   if(WZK==='gdrive'&&v.indexOf('.apps.googleusercontent.com')<0)return say('A Google ID ends with .apps.googleusercontent.com',true);
-  LS.set('siva_cid_'+WZK,v);$({gdrive:'cIg',dropbox:'cId',onedrive:'cIo'}[WZK]).value=v;var k=WZK;$('wz').close();say('Saved. Opening sign-in…');oaConnect(k)};
+  if(WZK==='box'){var sc=$('wzi2').value.trim(),ru=$('wzi3').value.trim();if(sc.length<8)return say('Paste the Box client secret.',true);if(!/^https:\/\/\S+\.html?$/i.test(ru))return say('Redirect address must start with https:// and end with .html',true);LS.set('siva_box_sec',sc);LS.set('siva_box_ru',ru)}
+  LS.set('siva_cid_'+WZK,v);var fe={gdrive:'cIg',dropbox:'cId',onedrive:'cIo'}[WZK];if(fe)$(fe).value=v;var k=WZK;$('wz').close();say('Saved. Opening sign-in…');oaConnect(k)};
 $('wzx').onclick=function(){$('wz').close()};
-$('cWt').onclick=function(){openWeb('https://console.cloud.google.com/auth/audience?project=apps-hub-518307')};$('cWg').onclick=function(){wzOpen('gdrive')};$('cWd').onclick=function(){wzOpen('dropbox')};$('cWo').onclick=function(){wzOpen('onedrive')};
+$('cWb').onclick=function(){wzOpen('box')};$('cWt').onclick=function(){openWeb('https://console.cloud.google.com/auth/audience?project=apps-hub-518307')};$('cWg').onclick=function(){wzOpen('gdrive')};$('cWd').onclick=function(){wzOpen('dropbox')};$('cWo').onclick=function(){wzOpen('onedrive')};
 var AO=nat('App');if(AO&&AO.addListener)AO.addListener('appUrlOpen',function(e){oaDone(e&&e.url)});
 
 /* ---------- TV remote, keyboard, back ---------- */
