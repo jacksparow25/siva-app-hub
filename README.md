@@ -1,28 +1,30 @@
-# Siva’s App Hub
+# Siva’s App Hub 1.1.0
 
 One app that lists all my APK apps, on Android phones and Android TV.
 Tap an app to see every version. Download and install from inside the hub.
 
-## How apps show up
-The hub reads my GitHub account (Settings > GitHub account, default jacksparow25).
-Every public repository that has an APK in a release is listed. Publish a new app
-or a new version with AI Handover Box and it appears on the next Refresh. Nothing to add by hand.
+## The list everybody sees
+- Auto: every public repo of the GitHub account (default jacksparow25) with an APK in a release.
+- Shared: catalog.json in the hub repository (default jacksparow25/Sivas-App-Hub). It adds other accounts, other repos, direct APK links, names, icons, labels, pinned and hidden apps.
+- Everybody reads it. Only the owner writes it.
+
+## Owner mode
+1. Settings > GitHub token: a token with write access to the hub repository (classic: repo, or fine-grained: Contents read and write).
+2. Save. Add and Edit buttons appear. Saving updates catalog.json. Everybody sees it after their next refresh.
+3. The same list can be edited in AI Handover Box > Updates > Siva’s App Hub list.
+4. catalog.json is created on the first save. Never put a catalog.json in the zip or the publish would overwrite the list.
 
 ## Put it on GitHub (phone only)
-1. AI Handover Box > Files > add this zip (or add the files) as a new app folder.
-2. Publish & build: name `Sivas-App-Hub`, title `Siva’s App Hub`, version 1.0.0.
-3. When the build is green, open the release and install the APK.
-4. Then: Updates > Control center > Add control script (adds in-app updates).
+1. AI Handover Box > Files > add this zip as a new app folder (or replace the old files).
+2. Publish & build: name `Sivas-App-Hub`, title `Siva’s App Hub`, version 1.1.0 (higher than the last).
+3. Install the APK from the release. Then Updates > Control center > Add control script.
 
 ## Android TV
-- The app has a TV launcher entry and banner. It appears in the TV home row.
-- Remote: arrows move, OK opens or downloads, Back goes back.
-- First install from the hub: Android asks to allow “Install unknown apps” for this app. Allow it once, press Back, choose Install again.
-- To put the APK on a TV the first time: open the GitHub release page in the TV browser, or use “Send files to TV”, or a USB stick.
+- TV launcher entry and banner. Remote: arrows move, OK opens or downloads, Back goes back.
+- First install from the hub: allow “Install unknown apps” for this app once, press Back, choose Install again.
+- First time on a TV: open the GitHub release in the TV browser, send the file to the TV, or use a USB stick.
 
 ## Files
-- index.html: the whole app.
-- native/: small Android code that downloads and opens the installer. If it fails to build, the workflow builds again without it and downloads open the normal way.
-- .github/workflows/build.yml: builds the APK (phone and TV). Run workflow, higher version each time.
-- capacitor.config.json, package.json, app-config.js, icon.png, tv-banner.png: build files.
-- capacitor-bridge.js: added by AI Handover Box when you publish (not in this zip).
+index.html (the app), native/ (downloads and opens the installer; the build retries without it if it fails),
+.github/workflows/build.yml, capacitor.config.json, package.json, app-config.js, icon.png, tv-banner.png.
+capacitor-bridge.js is added by AI Handover Box when you publish.

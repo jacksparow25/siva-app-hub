@@ -18,7 +18,7 @@ button,input{font:inherit;color:inherit}
 button{border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:.6em .9em;min-height:44px;cursor:pointer}
 button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:700}
 button[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
-input[type=text],input[type=password],input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.6em .8em;min-height:44px}
+input[type=text],input[type=password],input[type=search],textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.6em .8em;min-height:44px}
 body.kb :focus{outline:3px solid var(--acc);outline-offset:3px}
 body.tv :focus{outline:4px solid var(--acc);outline-offset:4px}
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(14px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line)}
@@ -74,6 +74,7 @@ dialog{width:min(92vw,560px);border:1px solid var(--line);border-radius:18px;bac
 #msg{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--ok);border-radius:12px;padding:10px 14px;z-index:60;box-shadow:0 6px 24px #0008}#msg.bad{border-color:var(--bad)}
 body.tv #msg{left:64px;right:64px}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}#hbar{transition:none}}
+textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{margin-top:12px}#edd{max-height:92vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -82,6 +83,7 @@ body.tv #msg{left:64px;right:64px}
   <div id="sub">Loading…</div>
   <div class="tools">
     <input id="q" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
+    <button id="ad" class="hidden" type="button">＋ Add</button>
     <button id="rf" type="button" aria-label="Refresh">⟳ Refresh</button>
     <button id="st" type="button" aria-label="Settings">⚙ Settings</button>
   </div>
@@ -92,7 +94,7 @@ body.tv #msg{left:64px;right:64px}
 <section id="detail" class="panel hidden" aria-label="App versions"><div class="wrap">
   <div class="ph"><button id="dBack" type="button">← Back</button><span id="dIco" class="ico"></span><div class="tx"><h2 id="dName"></h2><p id="dDesc"></p></div></div>
   <button id="dLatest" class="pri big" type="button"></button>
-  <div class="row"><button id="dGh" type="button">Open on GitHub</button></div>
+  <div class="row"><button id="dGh" type="button">Open on GitHub</button><button id="dEdit" class="hidden" type="button">✎ Edit</button></div>
   <h3 id="dCount" style="margin:18px 0 8px;font-size:1rem"></h3>
   <div id="dList"></div>
 </div></section>
@@ -107,6 +109,12 @@ body.tv #msg{left:64px;right:64px}
     <button id="sSave" class="pri big" type="button">Save and refresh</button>
     <p class="note">Every public repository of that account with an APK in a release shows up here by itself. Publish a new app or a new version and it appears on the next refresh.</p>
   </div>
+  <div class="sec"><h3>Shared list</h3>
+    <label for="sCat" class="note" style="margin:0">Hub repository (holds catalog.json, the list everybody sees)</label>
+    <input id="sCat" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p id="sOwn" class="note"></p><div id="sAcc"></div>
+    <p class="note">Owner mode needs the token above, with write access to that repository.</p>
+  </div>
   <div class="sec"><h3>Options</h3>
     <div class="row"><button id="sPre" type="button"></button><button id="sForks" type="button"></button></div>
     <p class="note" style="margin-top:12px">TV mode (big tiles, remote control)</p>
@@ -116,6 +124,21 @@ body.tv #msg{left:64px;right:64px}
 <section id="updCard"><h2>App updates</h2><p id="updVer"></p><p id="updMsg">Tap Check for updates.</p><div id="updBarWrap" class="hidden"><div id="updBar"></div></div><button id="updCheckBtn" type="button">Check for updates</button><button id="updInstallBtn" class="hidden" type="button">Download &amp; install</button><label><input type="checkbox" id="updAuto"> Check when app opens</label><input id="updUrl" class="hidden"></section>
 </div></section>
 
+<dialog id="edd" aria-label="Shared list">
+  <h3 id="edT" style="margin:0 0 8px"></h3>
+  <div id="edKind" class="row"><button id="edK0" type="button">Account</button><button id="edK1" type="button">Repo</button><button id="edK2" type="button">APK link</button></div>
+  <div class="fl" data-s="a0 a1 a2 el"><p id="edValL" class="note"></p><input id="edVal" type="text" autocapitalize="off" spellcheck="false"></div>
+  <div class="fl" data-s="a1 a2 el er"><p class="note">Name shown</p><input id="edName" type="text"></div>
+  <div class="fl" data-s="a2 el"><p class="note">Description</p><input id="edDesc" type="text"></div>
+  <div class="fl" data-s="a1 a2 el er"><p class="note">Icon link (optional)</p><input id="edIcon" type="text" autocapitalize="off"></div>
+  <div class="fl" data-s="a1 a2 el er"><p class="note">Label, for example Coming soon (optional)</p><input id="edLabel" type="text"></div>
+  <div class="fl" data-s="a2 el"><p class="note">Version, for example 1.0.0</p><input id="edVer" type="text" autocapitalize="off"></div>
+  <div class="fl" data-s="a2 el"><p class="note">What is new (optional)</p><textarea id="edNotes" rows="2"></textarea></div>
+  <div class="fl row" data-s="a1 a2 el er"><button id="edPin" type="button">Pin to top</button></div>
+  <div class="fl row" data-s="el er"><button id="edHide" type="button">Hide for everybody</button></div>
+  <div class="fl" data-s="el"><p class="note">Versions</p><div id="edVers"></div></div>
+  <div class="row"><button id="edSave" class="pri" type="button">Save</button><button id="edDel" class="hidden" type="button">Remove</button><button id="edX" type="button">Cancel</button></div>
+</dialog>
 <dialog id="dld" aria-label="Downloading">
   <h3 id="dlt" style="margin:0;overflow-wrap:anywhere"></h3>
   <div id="dlbw"><div id="dlb"></div></div>
@@ -137,13 +160,16 @@ function jget(k,d){try{return JSON.parse(LS.get(k,''))||d}catch(e){return d}}
 function ago(t){var s=(Date.now()-new Date(t).getTime())/1000;if(!(s>=0))return '';if(s<90)return 'just now';if(s<5400)return Math.round(s/60)+' min ago';if(s<129600)return Math.round(s/3600)+' h ago';if(s<2592000)return Math.round(s/86400)+' days ago';return new Date(t).toLocaleDateString()}
 function say(t,bad){var m=$('msg');m.textContent=t;m.className=bad?'bad':'';clearTimeout(say.t);say.t=setTimeout(function(){m.className='hidden'},bad?6000:2600)}
 function pretty(n){var s=String(n).replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim();return s===s.toLowerCase()?s.replace(/\b[a-z]/g,function(c){return c.toUpperCase()}):s}
+function title(r){return r.nm||pretty(r.n)}
+function dstr(d){return d&&!isNaN(new Date(d))?new Date(d).toLocaleDateString():''}
 function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
 
 /* ---------- state ---------- */
 var CFG=window.APP_CONFIG||{};
 var SELF=(/github\.com\/([^\/]+\/[^\/]+)\//.exec(CFG.updateUrl||'')||[])[1]||'';
 var HTTP=jget('siva_http',{}),ALL=jget('siva_all',[]),STAMP=+LS.get('siva_stamp','0'),STALE=false,BUSY=false,ERR=null;
-var TV=false,LASTK='',CUR=null;
+var TV=false,LASTK='',CUR=null,OWN=false,CAT={owners:[],repos:[],links:[],over:{}};
+function CATREPO(){return LS.get('siva_catrepo','jacksparow25/Sivas-App-Hub').trim()}
 function owners(){return LS.get('siva_owners','jacksparow25').split(',').map(function(x){return x.trim()}).filter(Boolean)}
 function hidden(){return jget('siva_hidden',[])}
 function showPre(){return LS.get('siva_pre','1')==='1'}
@@ -165,28 +191,38 @@ function slimRel(a){var o=[];(a||[]).forEach(function(r){if(r.draft)return;var k
 function listRepos(o){var all=[];function pg(n){return api('/users/'+encodeURIComponent(o)+'/repos?per_page=100&sort=pushed&page='+n,slimRepos).then(function(a){all=all.concat(a);return a.length>=100&&n<5?pg(n+1):all})}return pg(1)}
 function pool(items,n,fn){var i=0,done=0;return new Promise(function(res){if(!items.length)return res();function next(){if(i>=items.length)return;var it=items[i++];fn(it).then(fin,fin)}function fin(){done++;if(done>=items.length)res();else next()}for(var k=0;k<Math.min(n,items.length);k++)next()})}
 
+function slimCat(j){var d={};try{d=JSON.parse(decodeURIComponent(escape(atob(String(j.content||'').replace(/\s/g,'')))))}catch(e){}return d}
+function catNorm(d){d=d||{};d.owners=d.owners||[];d.repos=d.repos||[];d.links=d.links||[];d.over=d.over||{};return d}
+function linkRepo(l){var v=(l.versions||[]).map(function(x){var fn=String(x.url||'').split('?')[0].split('/').pop();if(!/\.apk$/i.test(fn))fn=(l.id||'app')+'-'+x.t+'.apk';return{t:x.t,n:x.t,d:x.date||'',p:false,b:x.notes||'',k:[{n:fn,s:x.size||0,u:x.url,a:x.url}]}});
+  return{f:'link:'+l.id,n:l.name||l.id,nm:l.name||'',d:l.desc||'',b:'',h:'',rel:v,link:1,ic:l.icon||'',lb:l.label||'',pin:!!l.pin,hid:!!l.hide}}
 function loadAll(){
   if(BUSY)return;BUSY=true;STALE=false;ERR=null;$('sub').textContent='Checking GitHub…';$('hbar').style.width='4%';
-  var repos=[],os=owners();
-  os.reduce(function(p,o){return p.then(function(){return listRepos(o).then(function(a){repos=repos.concat(a)},function(e){ERR=ERR||e})})},Promise.resolve())
+  var repos=[];
+  api('/repos/'+CATREPO()+'/contents/catalog.json',slimCat).then(function(d){CAT=catNorm(d)},function(e){if(e.status===404)CAT=catNorm({});else if(e.limit)ERR=e})
+  .then(function(){var os=owners();CAT.owners.forEach(function(o){if(os.indexOf(o)<0)os.push(o)});
+    return os.reduce(function(p,o){return p.then(function(){return listRepos(o).then(function(a){repos=repos.concat(a)},function(e){ERR=ERR||e})})},Promise.resolve())})
+  .then(function(){var have={};repos.forEach(function(r){have[r.f]=1});
+    return pool(CAT.repos.filter(function(f){return !have[f]}),4,function(f){return api('/repos/'+f,function(j){return slimRepos([j])[0]}).then(function(r){repos.push(r)},function(){})})})
   .then(function(){
-    repos=repos.filter(function(r){return !r.ar&&(showForks()||!r.fk)});var n=0;
+    repos=repos.filter(function(r){return !r.ar&&(showForks()||!r.fk||CAT.repos.indexOf(r.f)>=0)});var n=0;
+    repos.forEach(function(r){var o=CAT.over[r.f]||{};r.nm=o.name||'';r.ic=o.icon||'';r.lb=o.label||'';r.pin=!!o.pin;r.hid=!!o.hide});
     return pool(repos,4,function(rp){return api('/repos/'+rp.f+'/releases?per_page=30',slimRel).then(function(rel){rp.rel=rel},function(e){rp.rel=null;if(e.limit)ERR=ERR||e}).then(function(){n++;$('hbar').style.width=(8+n*92/repos.length)+'%'})})
-    .then(function(){ALL=repos.filter(function(r){return r.rel&&r.rel.length});if(!ALL.length&&ERR&&jget('siva_all',[]).length)ALL=jget('siva_all',[]);else if(ALL.length||!ERR){LS.set('siva_all',JSON.stringify(ALL))}
+    .then(function(){ALL=repos.filter(function(r){return r.rel&&r.rel.length}).concat(CAT.links.map(linkRepo));if(!ALL.length&&ERR&&jget('siva_all',[]).length)ALL=jget('siva_all',[]);else if(ALL.length||!ERR){LS.set('siva_all',JSON.stringify(ALL))}
       if(!ERR||ALL.length)STAMP=Date.now();LS.set('siva_stamp',String(STAMP));try{LS.set('siva_http',JSON.stringify(HTTP))}catch(e){}
-      if(LS.get('siva_inited','')!=='1'&&ALL.length&&!ERR){var s={};ALL.forEach(function(r){s[r.f]=r.rel[0].t});LS.set('siva_seen',JSON.stringify(s));LS.set('siva_inited','1')}})
+      if(LS.get('siva_inited','')!=='1'&&ALL.length&&!ERR){var sn={};ALL.forEach(function(r){if(r.rel[0])sn[r.f]=r.rel[0].t});LS.set('siva_seen',JSON.stringify(sn));LS.set('siva_inited','1')}})
   }).catch(function(e){ERR=ERR||e}).then(function(){BUSY=false;$('hbar').style.width='100%';setTimeout(function(){$('hbar').style.width='0'},500);render();if(CUR)drawDetail()});
 }
 
 /* ---------- views ---------- */
 function rels(r){var a=showPre()?r.rel:r.rel.filter(function(x){return !x.p});return a}
+function lastD(r){var v=rels(r)[0];return v?(+new Date(v.d)||0):0}
 function apps(){var h=hidden(),q=$('q').value.trim().toLowerCase();
-  return ALL.filter(function(r){return h.indexOf(r.f)<0&&rels(r).length&&(!q||(pretty(r.n)+' '+r.d).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return new Date(rels(b)[0].d)-new Date(rels(a)[0].d)})}
-function iconHtml(r,cls){return '<span class="ico '+(cls||'')+'" style="background:hsl('+hue(r.n)+',45%,36%)"><b>'+esc(pretty(r.n).charAt(0).toUpperCase())+'</b><img data-ic="1" alt="" src="https://raw.githubusercontent.com/'+esc(r.f)+'/'+esc(r.b)+'/icon.png"></span>'}
-function badge(r){var seen=jget('siva_seen',{}),t=rels(r)[0].t;if(LS.get('siva_inited','')!=='1')return '';if(!(r.f in seen))return '<span class="chip new">NEW</span>';return seen[r.f]!==t?'<span class="chip new">UPDATE</span>':''}
+  return ALL.filter(function(r){return h.indexOf(r.f)<0&&!r.hid&&(rels(r).length||r.link)&&(!q||(title(r)+' '+r.d).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return (b.pin?1:0)-(a.pin?1:0)||lastD(b)-lastD(a)})}
+function iconHtml(r,cls){var src=r.ic||(r.link?'':'https://raw.githubusercontent.com/'+r.f+'/'+r.b+'/icon.png');return '<span class="ico '+(cls||'')+'" style="background:hsl('+hue(r.n)+',45%,36%)"><b>'+esc(title(r).charAt(0).toUpperCase())+'</b>'+(src?'<img data-ic="1" alt="" src="'+esc(src)+'">':'')+'</span>'}
+function badge(r){var seen=jget('siva_seen',{}),v0=rels(r)[0];if(!v0)return '';var t=v0.t;if(LS.get('siva_inited','')!=='1')return '';if(!(r.f in seen))return '<span class="chip new">NEW</span>';return seen[r.f]!==t?'<span class="chip new">UPDATE</span>':''}
 function render(){
   var list=apps(),g=$('grid'),keep=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-k');
-  g.innerHTML=list.map(function(r){var v=rels(r)[0],k=v.k[0];return '<button class="tile" type="button" data-k="'+esc(r.f)+'">'+badge(r)+iconHtml(r)+'<span class="tt"><strong>'+esc(pretty(r.n))+(r.f===SELF?'<span class="chip me">this app</span>':'')+'</strong><small>'+esc(v.t)+' · '+kb(k.s)+'</small><small>'+esc(ago(v.d))+'</small></span></button>'}).join('');
+  g.innerHTML=list.map(function(r){var v=rels(r)[0],k=v&&v.k[0];return '<button class="tile" type="button" data-k="'+esc(r.f)+'">'+badge(r)+iconHtml(r)+'<span class="tt"><strong>'+esc(title(r))+(r.f===SELF?'<span class="chip me">this app</span>':'')+'</strong><small>'+(v?esc(v.t)+' · '+kb(k.s):'No download yet')+'</small><small>'+esc(r.lb||(v?ago(v.d):''))+'</small></span></button>'}).join('');
   var em=$('empty');
   if(!list.length){var o=owners().join(', ');em.classList.remove('hidden');
     em.textContent=ERR&&!ALL.length?(ERR.limit?'GitHub says the request limit was reached. Wait a while, or add a token in Settings.':(ERR.status===404?'The GitHub account “'+o+'” was not found. Check it in Settings.':'Could not reach GitHub. Check the internet and tap Refresh.')):(ALL.length?'No app matches.':'No app with an APK release was found for '+o+'. Publish an app with its APK and it will show up here.')}
@@ -197,21 +233,21 @@ function render(){
   if(!$('settings').classList.contains('hidden'))drawApps();
 }
 function drawDetail(){
-  var r=ALL.filter(function(x){return x.f===CUR})[0];if(!r||!rels(r).length){closePanel('detail');return}
+  var r=ALL.filter(function(x){return x.f===CUR})[0];if(!r||(!rels(r).length&&!r.link)){closePanel('detail');return}
   var L=rels(r),lat=L.filter(function(x){return !x.p})[0]||L[0];
-  $('dIco').outerHTML=iconHtml(r).replace('class="ico ','id="dIco" class="ico ');$('dName').textContent=pretty(r.n);$('dDesc').textContent=r.d||r.f;
-  $('dLatest').textContent='⬇ Download latest · '+lat.t+' · '+kb(lat.k[0].s);$('dLatest').onclick=function(){dlStart(lat.k[0],pretty(r.n)+' '+lat.t)};
-  $('dGh').onclick=function(){openWeb(r.h)};
-  $('dCount').textContent=L.length+(L.length===1?' version':' versions');
-  $('dList').innerHTML=L.map(function(v,i){return '<article class="ver"><div class="vh"><b>'+esc(v.t)+'</b>'+(v===lat?'<span class="chip">Latest</span>':'')+(v.p?'<span class="chip">Pre-release</span>':'')+'<span class="d">'+esc(new Date(v.d).toLocaleDateString())+' · '+esc(ago(v.d))+'</span></div>'+(v.b.trim()?'<details><summary>What’s new</summary><pre>'+esc(v.b.trim())+'</pre></details>':'')+
-    '<div class="vb">'+v.k.map(function(a,j){return '<button type="button" data-v="'+i+'" data-a="'+j+'">⬇ Download'+(v.k.length>1?' '+esc(a.n):'')+' · '+kb(a.s)+'</button>'}).join('')+'</div></article>'}).join('');
-  $('dList').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-v]');if(b)dlStart(L[+b.getAttribute('data-v')].k[+b.getAttribute('data-a')],pretty(r.n)+' '+L[+b.getAttribute('data-v')].t)};
+  $('dIco').outerHTML=iconHtml(r).replace('class="ico ','id="dIco" class="ico ');$('dName').textContent=title(r);$('dDesc').textContent=[r.lb,r.d||(r.link?'':r.f)].filter(Boolean).join(' · ');
+  $('dLatest').classList.toggle('hidden',!lat);if(lat){$('dLatest').textContent='⬇ Download latest · '+lat.t+' · '+(lat.k[0].s?kb(lat.k[0].s):'APK');$('dLatest').onclick=function(){dlStart(lat.k[0],title(r)+' '+lat.t)}}
+  $('dGh').classList.toggle('hidden',!r.h);$('dGh').onclick=function(){openWeb(r.h)};$('dEdit').onclick=function(){edOpen(r)};
+  $('dCount').textContent=L.length?L.length+(L.length===1?' version':' versions'):'No download yet';
+  $('dList').innerHTML=L.map(function(v,i){return '<article class="ver"><div class="vh"><b>'+esc(v.t)+'</b>'+(v===lat?'<span class="chip">Latest</span>':'')+(v.p?'<span class="chip">Pre-release</span>':'')+'<span class="d">'+esc(dstr(v.d))+(v.d?' · '+esc(ago(v.d)):'')+'</span></div>'+(v.b.trim()?'<details><summary>What’s new</summary><pre>'+esc(v.b.trim())+'</pre></details>':'')+
+    '<div class="vb">'+v.k.map(function(a,j){return '<button type="button" data-v="'+i+'" data-a="'+j+'">⬇ Download'+(v.k.length>1?' '+esc(a.n):'')+(a.s?' · '+kb(a.s):'')+'</button>'}).join('')+'</div></article>'}).join('');
+  $('dList').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-v]');if(b)dlStart(L[+b.getAttribute('data-v')].k[+b.getAttribute('data-a')],title(r)+' '+L[+b.getAttribute('data-v')].t)};
 }
-function openApp(f){var r=ALL.filter(function(x){return x.f===f})[0];if(!r)return;CUR=f;LASTK=f;var s=jget('siva_seen',{});s[f]=rels(r)[0].t;LS.set('siva_seen',JSON.stringify(s));drawDetail();$('detail').classList.remove('hidden');$('detail').scrollTop=0;$('dLatest').focus();render()}
+function openApp(f){var r=ALL.filter(function(x){return x.f===f})[0];if(!r)return;CUR=f;LASTK=f;var s=jget('siva_seen',{});if(rels(r)[0])s[f]=rels(r)[0].t;LS.set('siva_seen',JSON.stringify(s));drawDetail();$('detail').classList.remove('hidden');$('detail').scrollTop=0;($('dLatest').offsetParent?$('dLatest'):$('dBack')).focus();render()}
 function closePanel(id){$(id).classList.add('hidden');if(id==='detail')CUR=null;var e=LASTK&&$('grid').querySelector('[data-k="'+LASTK.replace(/"/g,'')+'"]');if(id==='settings')e=$('st');if(e)e.focus()}
-function drawApps(){var h=hidden();$('sApps').innerHTML=ALL.length?ALL.map(function(r){var off=h.indexOf(r.f)>=0;return '<div class="ar"><span>'+esc(pretty(r.n))+'</span><button type="button" data-h="'+esc(r.f)+'">'+(off?'Show':'Hide')+'</button></div>'}).join(''):'<p class="note">Nothing yet.</p>'}
+function drawApps(){var h=hidden();$('sApps').innerHTML=ALL.length?ALL.map(function(r){var off=h.indexOf(r.f)>=0;return '<div class="ar"><span>'+esc(title(r))+'</span><button type="button" data-h="'+esc(r.f)+'">'+(off?'Show':'Hide')+'</button></div>'}).join(''):'<p class="note">Nothing yet.</p>'}
 function drawOpts(){$('sPre').textContent='Pre-releases: '+(showPre()?'shown':'hidden');$('sForks').textContent='Forks: '+(showForks()?'included':'skipped');var m=LS.get('siva_tv','auto');['0:auto','1:on','2:off'].forEach(function(x){var p=x.split(':');$('sTv'+p[0]).setAttribute('aria-pressed',m===p[1])})}
-function openSettings(){$('sOwners').value=owners().join(', ');$('sTok').value=LS.get('siva_token','');drawOpts();drawApps();$('settings').classList.remove('hidden');$('settings').scrollTop=0;$('sBack').focus()}
+function openSettings(){$('sOwners').value=owners().join(', ');$('sTok').value=LS.get('siva_token','');$('sCat').value=CATREPO();drawOpts();ownUi();drawApps();$('settings').classList.remove('hidden');$('settings').scrollTop=0;$('sBack').focus()}
 
 /* ---------- opening links ---------- */
 function openWeb(url){var l=document.createElement('a');l.href=url;l.target='_blank';l.rel='noopener noreferrer';document.body.appendChild(l);l.click();l.remove()}
@@ -237,7 +273,7 @@ function dlInstall(P,name){dlUi(name,'Downloaded. Opening the installer…','Ins
 function dlWeb(a){
   var ctl=new AbortController();DLC=ctl;dlUi(a.n,'Starting…','Cancel','cancel');
   function fail(e){DLC=null;var ab=e&&e.name==='AbortError';if(ab){dlUi(a.n,'Cancelled.','Retry','retry');return}DLF++;dlUi(a.n,'Could not download here: '+((e&&e.message)||e)+(DLF>=2?' Failed twice, so it opens as a normal browser download.':''),'Retry','retry');if(DLF>=2){DLF=0;openWeb(a.u)}}
-  var h={'Accept':'application/octet-stream'},tk=LS.get('siva_token','');if(tk)h.Authorization='Bearer '+tk;
+  var h={'Accept':'application/octet-stream'},tk=LS.get('siva_token','');if(tk&&/^https:\/\/api\.github\.com\//.test(a.a))h.Authorization='Bearer '+tk;
   fetch(a.a,{headers:h,signal:ctl.signal}).then(function(res){if(!res.ok)throw new Error('GitHub error '+res.status);
     var total=a.s||+res.headers.get('content-length')||0,got=0,chunks=[],last=Date.now(),lg=0,sp=0;
     function draw(){$('dlb').style.width=(total?Math.min(100,got*100/total):0)+'%';$('dls').textContent=dlMB(got)+(total?' of '+dlMB(total)+' · '+Math.round(got*100/total)+'%':'')+' · '+(sp/1048576).toFixed(2)+' MB/s'}
@@ -259,7 +295,7 @@ $('dld').addEventListener('cancel',function(e){e.preventDefault();$('dlx').click
 $('grid').onclick=function(e){var b=e.target.closest&&e.target.closest('.tile');if(b)openApp(b.getAttribute('data-k'))};
 $('dBack').onclick=function(){closePanel('detail')};$('sBack').onclick=function(){closePanel('settings')};
 $('rf').onclick=function(){loadAll()};$('st').onclick=openSettings;$('q').oninput=render;
-$('sSave').onclick=function(){LS.set('siva_owners',$('sOwners').value.trim()||'jacksparow25');LS.set('siva_token',$('sTok').value.trim());HTTP={};ALL=[];say('Saved. Checking GitHub…');closePanel('settings');loadAll()};
+$('sSave').onclick=function(){LS.set('siva_owners',$('sOwners').value.trim()||'jacksparow25');LS.set('siva_token',$('sTok').value.trim());LS.set('siva_catrepo',$('sCat').value.trim()||'jacksparow25/Sivas-App-Hub');HTTP={};ALL=[];checkOwn();say('Saved. Checking GitHub…');closePanel('settings');loadAll()};
 $('sPre').onclick=function(){LS.set('siva_pre',showPre()?'0':'1');drawOpts();render()};
 $('sForks').onclick=function(){LS.set('siva_forks',showForks()?'':'1');drawOpts();say('Tap Save and refresh to apply.')};
 ['auto','on','off'].forEach(function(m,i){$('sTv'+i).onclick=function(){LS.set('siva_tv',m);drawOpts();applyTv();say('TV mode: '+m)}});
@@ -268,7 +304,7 @@ $('sApps').onclick=function(e){var b=e.target.closest&&e.target.closest('button[
 /* ---------- TV remote, keyboard, back ---------- */
 function detectTv(){var m=LS.get('siva_tv','auto');if(m==='on')return true;if(m==='off')return false;var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;return /\b(TV|AFT|BRAVIA|SmartTV|GoogleTV|CrKey)\b/i.test(navigator.userAgent)||(!touch&&/Android/i.test(navigator.userAgent))}
 function applyTv(){TV=detectTv();document.documentElement.classList.toggle('tv',TV);document.body.classList.toggle('tv',TV);if(TV)document.body.classList.add('kb')}
-function scope(){if($('dld').open)return $('dld');if(!$('settings').classList.contains('hidden'))return $('settings');if(!$('detail').classList.contains('hidden'))return $('detail');return document.body}
+function scope(){var od=document.querySelector('dialog[open]');if(od)return od;if(!$('settings').classList.contains('hidden'))return $('settings');if(!$('detail').classList.contains('hidden'))return $('detail');return document.body}
 function focusables(root){return [].slice.call(root.querySelectorAll('button,input,summary,a[href]')).filter(function(e){return !e.disabled&&e.offsetParent!==null&&e.getAttribute('type')!=='hidden'&&(root!==document.body||!(e.closest('.panel')||e.closest('dialog')))})}
 function isText(e){return e&&e.tagName==='INPUT'&&/text|search|password/.test(e.type)}
 function move(d){var root=scope(),cur=document.activeElement,list=focusables(root);if(!cur||list.indexOf(cur)<0){if(list.length)list[0].focus();return}
@@ -278,7 +314,7 @@ function move(d){var root=scope(),cur=document.activeElement,list=focusables(roo
     else{p=d==='down'?qy-cy:cy-qy;if(p<=2)return;s=p+Math.abs(qx-cx)*2}
     if(s<bs){bs=s;best=e}});
   if(best)best.focus()}
-function goBack(){if($('dld').open){$('dlx').click();return true}if(!$('settings').classList.contains('hidden')){closePanel('settings');return true}if(!$('detail').classList.contains('hidden')){closePanel('detail');return true}return false}
+function goBack(){if($('edd').open){$('edd').close();return true}if($('dld').open){$('dlx').click();return true}if(!$('settings').classList.contains('hidden')){closePanel('settings');return true}if(!$('detail').classList.contains('hidden')){closePanel('detail');return true}return false}
 document.addEventListener('keydown',function(e){
   var k=e.key,map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Left:'left',Right:'right',Up:'up',Down:'down'};
   if(map[k]){document.body.classList.add('kb');if(isText(e.target)&&(map[k]==='left'||map[k]==='right'))return;e.preventDefault();move(map[k]);return}
@@ -290,9 +326,51 @@ document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='
 document.addEventListener('load',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.getAttribute('data-ic'))t.parentNode.classList.add('has')},true);
 var A=nat('App');if(A&&A.addListener)A.addListener('backButton',function(){if(!goBack()&&A.exitApp)A.exitApp()});
 
+/* ---------- owner mode: shared list (catalog.json) ---------- */
+function b64(x){return btoa(unescape(encodeURIComponent(x)))}
+function ghw(m,p,b){var h={'Accept':'application/vnd.github+json','Content-Type':'application/json','Authorization':'Bearer '+LS.get('siva_token','')};return fetch('https://api.github.com'+p,{method:m,headers:h,cache:'no-store',body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(r.status===401?'Token rejected. Make a new token.':r.status===404?'Not found. Check the hub repository and the token.':(j&&j.message)||('GitHub error '+r.status));e.status=r.status;throw e}return j})})}
+function checkOwn(){OWN=false;if(!LS.get('siva_token','')){ownUi();return}ghw('GET','/repos/'+CATREPO()).then(function(j){OWN=!!(j.permissions&&j.permissions.push)},function(){}).then(ownUi)}
+function ownUi(){['ad','dEdit'].forEach(function(i){$(i).classList.toggle('hidden',!OWN)});$('sOwn').textContent=OWN?'Owner mode is ON. You can add and edit apps for everybody.':(LS.get('siva_token','')?'Owner mode is OFF: this token cannot write to that repository.':'Owner mode is OFF. Paste your GitHub token above to edit the shared list.');if(!$('settings').classList.contains('hidden'))drawAcc()}
+function drawAcc(){$('sAcc').innerHTML=OWN?CAT.owners.map(function(o){return '<div class="ar"><span>Account '+esc(o)+'</span><button type="button" data-ao="'+esc(o)+'">Remove</button></div>'}).join(''):''}
+$('sAcc').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-ao]');if(!b)return;var o=b.getAttribute('data-ao');catMutate(function(c){c.owners=c.owners.filter(function(x){return x!==o})}).then(function(){say('Removed.');loadAll()},function(x){say(x.message,true)})};
+function catMutate(fn){if(!OWN)return Promise.reject(new Error('Owner mode is off.'));var p='/repos/'+CATREPO()+'/contents/catalog.json';
+  return ghw('GET',p).then(function(j){return{sha:j.sha,d:catNorm(slimCat(j))}},function(e){if(e.status===404)return{sha:'',d:catNorm({})};throw e})
+  .then(function(o){fn(o.d);o.d.v=1;o.d.updated=new Date().toISOString();var b={message:'Hub list: update',content:b64(JSON.stringify(o.d,null,1))};if(o.sha)b.sha=o.sha;return ghw('PUT',p,b)})}
+var ED={r:null,k:0,vers:[],pin:false,hide:false};
+function V(i){return $(i).value.trim()}
+function slugOf(n){return String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'app'}
+function edShow(){var add=!ED.r,ctx=add?'a'+ED.k:(ED.r.link?'el':'er');
+  [].forEach.call($('edd').querySelectorAll('.fl'),function(e){e.classList.toggle('hidden',e.getAttribute('data-s').split(' ').indexOf(ctx)<0)});
+  $('edT').textContent=add?'Add to the shared list':'Edit '+title(ED.r);$('edKind').classList.toggle('hidden',!add);[0,1,2].forEach(function(i){$('edK'+i).setAttribute('aria-pressed',ED.k===i)});
+  $('edValL').textContent=add?['GitHub account name','Repository (owner/name)','APK link (https://…/app.apk)'][ED.k]:'New version: APK link (optional)';
+  $('edPin').setAttribute('aria-pressed',ED.pin);$('edHide').setAttribute('aria-pressed',ED.hide);
+  $('edDel').classList.toggle('hidden',add||!(ED.r.link||CAT.repos.indexOf(ED.r.f)>=0));$('edDel').textContent='Remove';
+  $('edVers').innerHTML=ctx==='el'?ED.vers.map(function(v,i){return '<div class="ar"><span>'+esc(v.t)+'</span><button type="button" data-rv="'+i+'">Delete</button></div>'}).join('')||'<p class="note">No versions yet.</p>':''}
+function edOpen(r){ED.r=r||null;ED.k=r?(r.link?2:1):0;ED.pin=!!(r&&r.pin);ED.hide=!!(r&&r.hid);var l=r&&r.link?CAT.links.filter(function(x){return 'link:'+x.id===r.f})[0]:null;ED.vers=l?JSON.parse(JSON.stringify(l.versions||[])):[];
+  $('edVal').value='';$('edName').value=r?r.nm||(r.link?r.n:''):'';$('edDesc').value=r&&r.link?r.d:'';$('edIcon').value=r?r.ic:'';$('edLabel').value=r?r.lb:'';$('edVer').value='';$('edNotes').value='';
+  edShow();if(!$('edd').open)$('edd').showModal();$(r?'edName':'edVal').focus()}
+[0,1,2].forEach(function(i){$('edK'+i).onclick=function(){ED.k=i;edShow()}});
+$('edPin').onclick=function(){ED.pin=!ED.pin;edShow()};$('edHide').onclick=function(){ED.hide=!ED.hide;edShow()};$('edX').onclick=function(){$('edd').close()};
+$('edVers').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-rv]');if(b){ED.vers.splice(+b.getAttribute('data-rv'),1);edShow()}};
+$('ad').onclick=function(){edOpen(null)};
+function edDone(job){$('edSave').disabled=true;job.then(function(){$('edd').close();say('Saved. Everybody sees it after their next refresh.');loadAll()},function(e){say(e.message||String(e),true)}).then(function(){$('edSave').disabled=false})}
+$('edSave').onclick=function(){var v=V('edVal'),nm=V('edName'),ds=V('edDesc'),ic=V('edIcon'),lb=V('edLabel'),vr=V('edVer'),nt=V('edNotes'),r=ED.r,k=ED.k;
+  function over(c,f){var o={};if(nm)o.name=nm;if(ic)o.icon=ic;if(lb)o.label=lb;if(ED.pin)o.pin=1;if(ED.hide)o.hide=1;if(Object.keys(o).length)c.over[f]=o;else delete c.over[f]}
+  function fillLink(l){l.name=nm||l.name;l.desc=ds;l.icon=ic;l.label=lb;l.pin=ED.pin?1:0;l.hide=ED.hide?1:0;l.versions=ED.vers.slice();
+    if(v){l.versions=l.versions.filter(function(x){return x.t!==vr});l.versions.unshift({t:vr,url:v,size:0,date:new Date().toISOString(),notes:nt})}}
+  if(!r){
+    if(k===0){if(!/^[\w.-]+$/.test(v))return say('Type the GitHub account name.',true);return edDone(catMutate(function(c){if(c.owners.indexOf(v)<0)c.owners.push(v)}))}
+    if(k===1){if(!/^[\w.-]+\/[\w.-]+$/.test(v))return say('Type the repository as owner/name.',true);return edDone(catMutate(function(c){if(c.repos.indexOf(v)<0)c.repos.push(v);over(c,v)}))}
+    if(!/^https:\/\/\S+$/i.test(v)||!nm||!vr)return say('An APK link (https), a name and a version are needed.',true);
+    return edDone(catMutate(function(c){var id=slugOf(nm),l=c.links.filter(function(x){return x.id===id})[0];if(!l){l={id:id,versions:[]};c.links.push(l)}ED.vers=l.versions||[];fillLink(l)}))}
+  if(r.link){if(v&&!vr)return say('Type the version for the new link.',true);return edDone(catMutate(function(c){var l=c.links.filter(function(x){return 'link:'+x.id===r.f})[0];if(l)fillLink(l)}))}
+  edDone(catMutate(function(c){over(c,r.f)}))};
+$('edDel').onclick=function(){var b=this,r=ED.r;if(!r)return;if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to remove';setTimeout(function(){b.dataset.s='';b.textContent='Remove'},2500);return}
+  b.dataset.s='';edDone(catMutate(function(c){if(r.link)c.links=c.links.filter(function(x){return 'link:'+x.id!==r.f});else{c.repos=c.repos.filter(function(x){return x!==r.f});delete c.over[r.f]}}))};
+
 /* ---------- start ---------- */
 applyTv();$('ver').textContent=CFG.version?'v'+CFG.version:'';
-render();loadAll();
+render();loadAll();checkOwn();
 if(TV)setTimeout(function(){var f=$('grid').firstChild||$('rf');if(document.activeElement===document.body&&f)f.focus()},300);
 })();
 </script>
