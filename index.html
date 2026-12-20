@@ -108,6 +108,7 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
     <p class="note">Sign in as many accounts as you like, for example 5 to 7 Google accounts. Every APK in each account shows up in this hub.</p>
     <details style="margin-top:10px"><summary>Advanced: app IDs and help</summary>
       <div class="row"><button id="cWg" type="button">Google help</button><button id="cWd" type="button">Dropbox help</button><button id="cWo" type="button">OneDrive help</button></div>
+      <div class="row"><button id="cWt" type="button">Google: add test users</button></div>
       <label for="cIg" class="note">Google client ID (iOS type, bundle ID com.siva.apphub)</label>
       <input id="cIg" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
       <label for="cId" class="note">Dropbox app key</label>
@@ -486,6 +487,7 @@ gdrive:{t:'Google sign-in: one-time setup',n:'Do this once (about 5 minutes). Af
 {x:'Open Google Cloud. Sign in with any Google account. If it asks, create a project (any name).',u:'https://console.cloud.google.com/projectcreate'},
 {x:'Tap Enable for Google Drive API.',u:'https://console.cloud.google.com/apis/library/drive.googleapis.com'},
 {x:'Consent screen: choose External. Type any app name and your email. Under Test users add every Google account you want to connect.',u:'https://console.cloud.google.com/auth/overview'},
+{x:'Test users: tap + Add users, type every Google account you want to connect (one per line), then Save. Do this again whenever you add a new account.',u:'https://console.cloud.google.com/auth/audience?project=apps-hub-518307'},
 {x:'Credentials > Create credentials > OAuth client ID. Type: iOS. For Bundle ID paste this:',u:'https://console.cloud.google.com/auth/clients',c:'com.siva.apphub'},
 {x:'Copy the Client ID it shows and paste it below.'}]},
 dropbox:{t:'Dropbox sign-in: one-time setup',n:'Do this once. After that, adding every Dropbox account is just tap and allow.',s:[
@@ -508,7 +510,7 @@ $('wzo').onclick=function(){var v=$('wzi').value.trim().replace(/\s+/g,'');if(v.
   if(WZK==='gdrive'&&v.indexOf('.apps.googleusercontent.com')<0)return say('A Google ID ends with .apps.googleusercontent.com',true);
   LS.set('siva_cid_'+WZK,v);$({gdrive:'cIg',dropbox:'cId',onedrive:'cIo'}[WZK]).value=v;var k=WZK;$('wz').close();say('Saved. Opening sign-in…');oaConnect(k)};
 $('wzx').onclick=function(){$('wz').close()};
-$('cWg').onclick=function(){wzOpen('gdrive')};$('cWd').onclick=function(){wzOpen('dropbox')};$('cWo').onclick=function(){wzOpen('onedrive')};
+$('cWt').onclick=function(){openWeb('https://console.cloud.google.com/auth/audience?project=apps-hub-518307')};$('cWg').onclick=function(){wzOpen('gdrive')};$('cWd').onclick=function(){wzOpen('dropbox')};$('cWo').onclick=function(){wzOpen('onedrive')};
 var AO=nat('App');if(AO&&AO.addListener)AO.addListener('appUrlOpen',function(e){oaDone(e&&e.url)});
 
 /* ---------- TV remote, keyboard, back ---------- */
