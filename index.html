@@ -75,6 +75,7 @@ dialog{width:min(92vw,560px);border:1px solid var(--line);border-radius:18px;bac
 body.tv #msg{left:64px;right:64px}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}#hbar{transition:none}}
 textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{margin-top:12px}#edd{max-height:92vh;overflow:auto}
+#wz{max-height:92vh;overflow:auto}#wz h3{margin:0 0 6px}#wz .st{margin:10px 0 0;padding:10px;border:1px solid var(--line);border-radius:12px}#wz .st p{margin:0 0 6px;color:var(--ink);font-size:.92rem}#wz .st .row{margin-top:6px}#wz .big{margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -105,7 +106,8 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
   <div class="sec"><h3>Connect an account</h3>
     <div class="row"><button id="cAg" type="button">＋ Google</button><button id="cAd" type="button">＋ Dropbox</button><button id="cAo" type="button">＋ OneDrive</button></div>
     <p class="note">Sign in as many accounts as you like, for example 5 to 7 Google accounts. Every APK in each account shows up in this hub.</p>
-    <details style="margin-top:10px"><summary>One-time setup: app IDs</summary>
+    <details style="margin-top:10px"><summary>Advanced: app IDs and help</summary>
+      <div class="row"><button id="cWg" type="button">Google help</button><button id="cWd" type="button">Dropbox help</button><button id="cWo" type="button">OneDrive help</button></div>
       <label for="cIg" class="note">Google client ID (iOS type, bundle ID com.siva.apphub)</label>
       <input id="cIg" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
       <label for="cId" class="note">Dropbox app key</label>
@@ -184,6 +186,15 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
   <div id="dlbw"><div id="dlb"></div></div>
   <div id="dls"></div>
   <div class="row"><button id="dlc" class="pri" type="button">Cancel</button><button id="dlw" type="button">Open in browser</button><button id="dlx" type="button">Close</button></div>
+</dialog>
+<dialog id="wz" aria-label="Easy setup">
+  <h3 id="wzt"></h3>
+  <p class="note" id="wzn" style="margin:0 0 4px"></p>
+  <div id="wzs"></div>
+  <label for="wzi" class="note">Paste the ID here</label>
+  <input id="wzi" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button id="wzo" class="pri big" type="button">Save and sign in</button>
+  <button id="wzx" class="big" type="button">Close</button>
 </dialog>
 <div id="msg" class="hidden" role="status" aria-live="polite"></div>
 
@@ -431,7 +442,7 @@ function ctok(url,o){var H=nat('CapacitorHttp');
   function viaFetch(){var f=new URLSearchParams();Object.keys(o).forEach(function(k){f.append(k,o[k])});return fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:f.toString()}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw bad(j,r.status);return j})})}
   if(!H||!H.request)return viaFetch();
   return H.request({url:url,method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},data:o,responseType:'json',connectTimeout:30000,readTimeout:60000}).then(function(r){var j=typeof r.data==='string'?JSON.parse(r.data):r.data;if(!r||r.status>=400)throw bad(j,r&&r.status);return j},function(e){if(e&&e.http)throw e;return viaFetch()})}
-function oaConnect(k){var P=PROV[k],c=cid(k);if(!c){var d=document.querySelector('#cloud details');if(d)d.open=true;$('cI'+{gdrive:'g',dropbox:'d',onedrive:'o'}[k]).focus();return say('First add the app ID of '+CKN[k]+' under One-time setup.',true)}
+function oaConnect(k){var P=PROV[k],c=cid(k);if(!c){return wzOpen(k)}
   var ver=rnd(64),st=rnd(20);return pkce(ver).then(function(ch){OA={k:k,ver:ver,st:st,cid:c};LS.set('siva_oa',JSON.stringify(OA));
     var url=P.auth+'?response_type=code&client_id='+encodeURIComponent(c)+'&redirect_uri='+encodeURIComponent(P.ru)+(P.scope?'&scope='+encodeURIComponent(P.scope):'')+'&state='+st+'&code_challenge='+ch+'&code_challenge_method=S256'+P.x;
     var B=nat('Browser');if(B&&B.open)B.open({url:url});else openWeb(url)},function(){say('Sign-in is not possible here.',true)})}
@@ -468,6 +479,36 @@ function cRes(a){var s=CS.filter(function(x){return x.id===a.ga})[0];if(!s)retur
     return cjson('https://graph.microsoft.com/v1.0/me/drive/items/'+encodeURIComponent(a.p),A).then(function(j){var l=j['@microsoft.graph.downloadUrl'];if(!l)throw new Error('No download link.');return Object.assign({},a,{a:l,u:l})})})}
 $('cAg').onclick=function(){oaConnect('gdrive')};$('cAd').onclick=function(){oaConnect('dropbox')};$('cAo').onclick=function(){oaConnect('onedrive')};
 $('cIs').onclick=function(){LS.set('siva_cid_gdrive',$('cIg').value.trim());LS.set('siva_cid_dropbox',$('cId').value.trim());LS.set('siva_cid_onedrive',$('cIo').value.trim());say('IDs saved.')};
+
+/* ---------- easy setup helper (step by step, no typing of unknown terms) ---------- */
+var WZK='',WZD={
+gdrive:{t:'Google sign-in: one-time setup',n:'Do this once (about 5 minutes). After that, adding every Google account is just tap, pick account, done.',s:[
+{x:'Open Google Cloud. Sign in with any Google account. If it asks, create a project (any name).',u:'https://console.cloud.google.com/projectcreate'},
+{x:'Tap Enable for Google Drive API.',u:'https://console.cloud.google.com/apis/library/drive.googleapis.com'},
+{x:'Consent screen: choose External. Type any app name and your email. Under Test users add every Google account you want to connect.',u:'https://console.cloud.google.com/auth/overview'},
+{x:'Credentials > Create credentials > OAuth client ID. Type: iOS. For Bundle ID paste this:',u:'https://console.cloud.google.com/auth/clients',c:'com.siva.apphub'},
+{x:'Copy the Client ID it shows and paste it below.'}]},
+dropbox:{t:'Dropbox sign-in: one-time setup',n:'Do this once. After that, adding every Dropbox account is just tap and allow.',s:[
+{x:'Open Dropbox App Console. Choose Scoped access, Full Dropbox, any app name.',u:'https://www.dropbox.com/developers/apps/create'},
+{x:'Permissions tab: tick files.metadata.read, files.content.read and account_info.read, then Submit.'},
+{x:'Settings tab: under Redirect URIs add this and tap Add:',c:'com.siva.apphub://oauth'},
+{x:'Copy the App key from the Settings tab and paste it below.'}]},
+onedrive:{t:'OneDrive sign-in: one-time setup',n:'Do this once. After that, adding every Microsoft account is just tap and sign in.',s:[
+{x:'Open Microsoft Entra, then New registration. Any name. Supported accounts: any organizational directory and personal Microsoft accounts.',u:'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/CreateApplicationBlade/isMSAApp~/false'},
+{x:'Redirect URI: platform Mobile and desktop applications (or Public client), value:',c:'com.siva.apphub://oauth'},
+{x:'Tap Register. API permissions should show User.Read; add Files.Read (Delegated) if missing.'},
+{x:'Copy the Application (client) ID from Overview and paste it below.'}]}};
+function wzOpen(k){WZK=k;var d=WZD[k];$('wzt').textContent=d.t;$('wzn').textContent=d.n;
+  $('wzs').innerHTML=d.s.map(function(p,i){return '<div class="st"><p><b>'+(i+1)+'.</b> '+esc(p.x)+'</p>'+((p.u||p.c)?'<div class="row">'+(p.u?'<button type="button" data-wu="'+esc(p.u)+'">Open page</button>':'')+(p.c?'<button type="button" data-wc="'+esc(p.c)+'">Copy '+esc(p.c)+'</button>':'')+'</div>':'')+'</div>'}).join('');
+  $('wzi').value=LS.get('siva_cid_'+k,'');if(!$('wz').open)$('wz').showModal();return false}
+function wzCopy(t){function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();say('Copied')}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){say('Copied')},fb);else fb()}
+$('wzs').onclick=function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.getAttribute('data-wu'))return void openWeb(b.getAttribute('data-wu'));if(b.getAttribute('data-wc'))wzCopy(b.getAttribute('data-wc'))};
+$('wzo').onclick=function(){var v=$('wzi').value.trim().replace(/\s+/g,'');if(v.length<8)return say('Paste the ID from the last step first.',true);
+  if(WZK==='gdrive'&&v.indexOf('.apps.googleusercontent.com')<0)return say('A Google ID ends with .apps.googleusercontent.com',true);
+  LS.set('siva_cid_'+WZK,v);$({gdrive:'cIg',dropbox:'cId',onedrive:'cIo'}[WZK]).value=v;var k=WZK;$('wz').close();say('Saved. Opening sign-in…');oaConnect(k)};
+$('wzx').onclick=function(){$('wz').close()};
+$('cWg').onclick=function(){wzOpen('gdrive')};$('cWd').onclick=function(){wzOpen('dropbox')};$('cWo').onclick=function(){wzOpen('onedrive')};
 var AO=nat('App');if(AO&&AO.addListener)AO.addListener('appUrlOpen',function(e){oaDone(e&&e.url)});
 
 /* ---------- TV remote, keyboard, back ---------- */
