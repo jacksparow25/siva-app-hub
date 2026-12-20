@@ -28,7 +28,7 @@ h1{margin:0;font-size:1.7rem;letter-spacing:-.02em;line-height:1.1}
 #sub{color:var(--dim);font-size:.85rem;margin-top:4px}
 .tools{display:flex;margin-top:12px;align-items:center}
 .tools>*{margin-right:8px}.tools>*:last-child{margin-right:0}
-#q{flex:1;min-width:0}
+#q{flex:1;min-width:0}#cl{flex:none;padding:.6em .8em}.ar small{display:block;color:var(--dim);font-size:.75rem}.ar .cb{display:flex;flex:none}.ar .cb button{margin-left:6px}
 #hbarw{height:3px;background:transparent;margin-top:10px}#hbar{height:100%;width:0;background:var(--acc);transition:width .2s}
 main{padding:14px 16px calc(40px + env(safe-area-inset-bottom,0px))}
 body.tv main{padding:24px 64px 56px}
@@ -84,6 +84,7 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
   <div class="tools">
     <input id="q" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
     <button id="ad" class="hidden" type="button">＋ Add</button>
+    <button id="cl" type="button" aria-label="Cloud storage">☁</button>
     <button id="rf" type="button" aria-label="Refresh">⟳ Refresh</button>
     <button id="st" type="button" aria-label="Settings">⚙ Settings</button>
   </div>
@@ -97,6 +98,31 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
   <div class="row"><button id="dGh" type="button">Open on GitHub</button><button id="dEdit" class="hidden" type="button">✎ Edit</button></div>
   <h3 id="dCount" style="margin:18px 0 8px;font-size:1rem"></h3>
   <div id="dList"></div>
+</div></section>
+
+<section id="cloud" class="panel hidden" aria-label="Cloud storage"><div class="wrap">
+  <div class="ph"><button id="cBack" type="button">← Back</button><div class="tx"><h2>Cloud storage</h2></div></div>
+  <div class="sec"><h3>Add a storage</h3>
+    <div class="row"><button id="cK1" type="button">Google Drive</button><button id="cK2" type="button">MediaFire</button></div>
+    <div class="row"><button id="cK3" type="button">Box</button><button id="cK4" type="button">Other link</button></div>
+    <label for="cUrl" class="note">Paste the link of a shared folder or file (the type is picked from the link)</label>
+    <input id="cUrl" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="cName" class="note">Name (optional)</label>
+    <input id="cName" type="text" autocomplete="off">
+    <button id="cAdd" class="pri big" type="button">Add and read apps</button>
+    <p class="note">The folder must be shared with “anyone with the link”. Every APK inside it (and in sub-folders) shows up on the home screen as an app.</p>
+  </div>
+  <div class="sec"><h3>My storages</h3><div id="cList"></div>
+    <button id="cScan" class="big" type="button">Read all storages now</button><p id="cSt" class="note"></p>
+  </div>
+  <div class="sec"><h3>Keys (kept only on this phone)</h3>
+    <label for="cGk" class="note" style="margin:0">Google Drive API key (needed to read a Drive folder)</label>
+    <input id="cGk" type="password" autocomplete="off">
+    <label for="cBt" class="note">Box access token (needed to read a Box link)</label>
+    <input id="cBt" type="password" autocomplete="off">
+    <button id="cKs" class="pri big" type="button">Save keys</button>
+    <p class="note">MediaFire needs no key. Without a key, a single file link still works: it opens in the browser to download.</p>
+  </div>
 </div></section>
 
 <section id="settings" class="panel hidden" aria-label="Settings"><div class="wrap">
@@ -168,6 +194,7 @@ function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;
 var CFG=window.APP_CONFIG||{};
 var SELF=(/github\.com\/([^\/]+\/[^\/]+)\//.exec(CFG.updateUrl||'')||[])[1]||'';
 var HTTP=jget('siva_http',{}),ALL=jget('siva_all',[]),STAMP=+LS.get('siva_stamp','0'),STALE=false,BUSY=false,ERR=null;
+var CLOUD=jget('siva_cloudapps',[]),CS=jget('siva_cloud',[]),CST={},CBUSY=false,CK=1;
 var TV=false,LASTK='',CUR=null,OWN=false,CAT={owners:[],repos:[],links:[],over:{}};
 function CATREPO(){return LS.get('siva_catrepo','jacksparow25/Sivas-App-Hub').trim()}
 function owners(){return LS.get('siva_owners','jacksparow25').split(',').map(function(x){return x.trim()}).filter(Boolean)}
@@ -210,15 +237,16 @@ function loadAll(){
     .then(function(){ALL=repos.filter(function(r){return r.rel&&r.rel.length}).concat(CAT.links.map(linkRepo));if(!ALL.length&&ERR&&jget('siva_all',[]).length)ALL=jget('siva_all',[]);else if(ALL.length||!ERR){LS.set('siva_all',JSON.stringify(ALL))}
       if(!ERR||ALL.length)STAMP=Date.now();LS.set('siva_stamp',String(STAMP));try{LS.set('siva_http',JSON.stringify(HTTP))}catch(e){}
       if(LS.get('siva_inited','')!=='1'&&ALL.length&&!ERR){var sn={};ALL.forEach(function(r){if(r.rel[0])sn[r.f]=r.rel[0].t});LS.set('siva_seen',JSON.stringify(sn));LS.set('siva_inited','1')}})
-  }).catch(function(e){ERR=ERR||e}).then(function(){BUSY=false;$('hbar').style.width='100%';setTimeout(function(){$('hbar').style.width='0'},500);render();if(CUR)drawDetail()});
+  }).catch(function(e){ERR=ERR||e}).then(function(){BUSY=false;$('hbar').style.width='100%';setTimeout(function(){$('hbar').style.width='0'},500);render();if(CUR)drawDetail();cloudScan(true)});
 }
 
 /* ---------- views ---------- */
 function rels(r){var a=showPre()?r.rel:r.rel.filter(function(x){return !x.p});return a}
 function lastD(r){var v=rels(r)[0];return v?(+new Date(v.d)||0):0}
+function ALLX(){return ALL.concat(CLOUD)}
 function apps(){var h=hidden(),q=$('q').value.trim().toLowerCase();
-  return ALL.filter(function(r){return h.indexOf(r.f)<0&&!r.hid&&(rels(r).length||r.link)&&(!q||(title(r)+' '+r.d).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return (b.pin?1:0)-(a.pin?1:0)||lastD(b)-lastD(a)})}
-function iconHtml(r,cls){var src=r.ic||(r.link?'':'https://raw.githubusercontent.com/'+r.f+'/'+r.b+'/icon.png');return '<span class="ico '+(cls||'')+'" style="background:hsl('+hue(r.n)+',45%,36%)"><b>'+esc(title(r).charAt(0).toUpperCase())+'</b>'+(src?'<img data-ic="1" alt="" src="'+esc(src)+'">':'')+'</span>'}
+  return ALLX().filter(function(r){return h.indexOf(r.f)<0&&!r.hid&&(rels(r).length||r.link)&&(!q||(title(r)+' '+r.d).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return (b.pin?1:0)-(a.pin?1:0)||lastD(b)-lastD(a)})}
+function iconHtml(r,cls){var src=r.ic||(r.link||r.cloud?'':'https://raw.githubusercontent.com/'+r.f+'/'+r.b+'/icon.png');return '<span class="ico '+(cls||'')+'" style="background:hsl('+hue(r.n)+',45%,36%)"><b>'+esc(title(r).charAt(0).toUpperCase())+'</b>'+(src?'<img data-ic="1" alt="" src="'+esc(src)+'">':'')+'</span>'}
 function badge(r){var seen=jget('siva_seen',{}),v0=rels(r)[0];if(!v0)return '';var t=v0.t;if(LS.get('siva_inited','')!=='1')return '';if(!(r.f in seen))return '<span class="chip new">NEW</span>';return seen[r.f]!==t?'<span class="chip new">UPDATE</span>':''}
 function render(){
   var list=apps(),g=$('grid'),keep=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-k');
@@ -233,19 +261,19 @@ function render(){
   if(!$('settings').classList.contains('hidden'))drawApps();
 }
 function drawDetail(){
-  var r=ALL.filter(function(x){return x.f===CUR})[0];if(!r||(!rels(r).length&&!r.link)){closePanel('detail');return}
+  var r=ALLX().filter(function(x){return x.f===CUR})[0];if(!r||(!rels(r).length&&!r.link)){closePanel('detail');return}
   var L=rels(r),lat=L.filter(function(x){return !x.p})[0]||L[0];
   $('dIco').outerHTML=iconHtml(r).replace('class="ico ','id="dIco" class="ico ');$('dName').textContent=title(r);$('dDesc').textContent=[r.lb,r.d||(r.link?'':r.f)].filter(Boolean).join(' · ');
   $('dLatest').classList.toggle('hidden',!lat);if(lat){$('dLatest').textContent='⬇ Download latest · '+lat.t+' · '+(lat.k[0].s?kb(lat.k[0].s):'APK');$('dLatest').onclick=function(){dlStart(lat.k[0],title(r)+' '+lat.t)}}
-  $('dGh').classList.toggle('hidden',!r.h);$('dGh').onclick=function(){openWeb(r.h)};$('dEdit').onclick=function(){edOpen(r)};
+  $('dGh').classList.toggle('hidden',!r.h);$('dGh').onclick=function(){openWeb(r.h)};$('dEdit').onclick=function(){edOpen(r)};if(r.cloud)$('dEdit').classList.add('hidden');else $('dEdit').classList.toggle('hidden',!OWN);
   $('dCount').textContent=L.length?L.length+(L.length===1?' version':' versions'):'No download yet';
   $('dList').innerHTML=L.map(function(v,i){return '<article class="ver"><div class="vh"><b>'+esc(v.t)+'</b>'+(v===lat?'<span class="chip">Latest</span>':'')+(v.p?'<span class="chip">Pre-release</span>':'')+'<span class="d">'+esc(dstr(v.d))+(v.d?' · '+esc(ago(v.d)):'')+'</span></div>'+(v.b.trim()?'<details><summary>What’s new</summary><pre>'+esc(v.b.trim())+'</pre></details>':'')+
     '<div class="vb">'+v.k.map(function(a,j){return '<button type="button" data-v="'+i+'" data-a="'+j+'">⬇ Download'+(v.k.length>1?' '+esc(a.n):'')+(a.s?' · '+kb(a.s):'')+'</button>'}).join('')+'</div></article>'}).join('');
   $('dList').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-v]');if(b)dlStart(L[+b.getAttribute('data-v')].k[+b.getAttribute('data-a')],title(r)+' '+L[+b.getAttribute('data-v')].t)};
 }
-function openApp(f){var r=ALL.filter(function(x){return x.f===f})[0];if(!r)return;CUR=f;LASTK=f;var s=jget('siva_seen',{});if(rels(r)[0])s[f]=rels(r)[0].t;LS.set('siva_seen',JSON.stringify(s));drawDetail();$('detail').classList.remove('hidden');$('detail').scrollTop=0;($('dLatest').offsetParent?$('dLatest'):$('dBack')).focus();render()}
-function closePanel(id){$(id).classList.add('hidden');if(id==='detail')CUR=null;var e=LASTK&&$('grid').querySelector('[data-k="'+LASTK.replace(/"/g,'')+'"]');if(id==='settings')e=$('st');if(e)e.focus()}
-function drawApps(){var h=hidden();$('sApps').innerHTML=ALL.length?ALL.map(function(r){var off=h.indexOf(r.f)>=0;return '<div class="ar"><span>'+esc(title(r))+'</span><button type="button" data-h="'+esc(r.f)+'">'+(off?'Show':'Hide')+'</button></div>'}).join(''):'<p class="note">Nothing yet.</p>'}
+function openApp(f){var r=ALLX().filter(function(x){return x.f===f})[0];if(!r)return;CUR=f;LASTK=f;var s=jget('siva_seen',{});if(rels(r)[0])s[f]=rels(r)[0].t;LS.set('siva_seen',JSON.stringify(s));drawDetail();$('detail').classList.remove('hidden');$('detail').scrollTop=0;($('dLatest').offsetParent?$('dLatest'):$('dBack')).focus();render()}
+function closePanel(id){$(id).classList.add('hidden');if(id==='detail')CUR=null;var e=LASTK&&$('grid').querySelector('[data-k="'+LASTK.replace(/"/g,'')+'"]');if(id==='settings')e=$('st');if(id==='cloud')e=$('cl');if(e)e.focus()}
+function drawApps(){var h=hidden();$('sApps').innerHTML=ALLX().length?ALLX().map(function(r){var off=h.indexOf(r.f)>=0;return '<div class="ar"><span>'+esc(title(r))+'</span><button type="button" data-h="'+esc(r.f)+'">'+(off?'Show':'Hide')+'</button></div>'}).join(''):'<p class="note">Nothing yet.</p>'}
 function drawOpts(){$('sPre').textContent='Pre-releases: '+(showPre()?'shown':'hidden');$('sForks').textContent='Forks: '+(showForks()?'included':'skipped');var m=LS.get('siva_tv','auto');['0:auto','1:on','2:off'].forEach(function(x){var p=x.split(':');$('sTv'+p[0]).setAttribute('aria-pressed',m===p[1])})}
 function openSettings(){$('sOwners').value=owners().join(', ');$('sTok').value=LS.get('siva_token','');$('sCat').value=CATREPO();drawOpts();ownUi();drawApps();$('settings').classList.remove('hidden');$('settings').scrollTop=0;$('sBack').focus()}
 
@@ -258,9 +286,11 @@ var DLC=null,DLF=0,DLA=null,DLN=null;
 function dlMB(n){return (n/1048576).toFixed(n>=104857600?0:1)+' MB'}
 function dlUi(name,msg,btn,mode){$('dlt').textContent=name;$('dls').textContent=msg;$('dlc').textContent=btn;$('dlc').dataset.m=mode;$('dlc').className=mode==='cancel'?'':'pri'}
 function dlStart(a,title){
+  if(a.web){openWeb(a.u);return}
+  if(a.bx)a=Object.assign({},a,{h:boxH(a.bx)});
   if(DLC)return say('A download is already running.',true);
   DLA=a;DLF=0;$('dlb').style.width='0';$('dlw').classList.remove('hidden');if(!$('dld').open)$('dld').showModal();$('dlc').focus();
-  var P=natOk('ApkInstaller')?nat('ApkInstaller'):null;DLN=P;
+  var P=natOk('ApkInstaller')&&!a.h?nat('ApkInstaller'):null;DLN=P;
   if(P)return dlNative(P,a);dlWeb(a)}
 function dlNative(P,a){
   dlUi(a.n,'Starting…','Cancel','cancel');DLC={native:1};var h=null;
@@ -273,13 +303,13 @@ function dlInstall(P,name){dlUi(name,'Downloaded. Opening the installer…','Ins
 function dlWeb(a){
   var ctl=new AbortController();DLC=ctl;dlUi(a.n,'Starting…','Cancel','cancel');
   function fail(e){DLC=null;var ab=e&&e.name==='AbortError';if(ab){dlUi(a.n,'Cancelled.','Retry','retry');return}DLF++;dlUi(a.n,'Could not download here: '+((e&&e.message)||e)+(DLF>=2?' Failed twice, so it opens as a normal browser download.':''),'Retry','retry');if(DLF>=2){DLF=0;openWeb(a.u)}}
-  var h={'Accept':'application/octet-stream'},tk=LS.get('siva_token','');if(tk&&/^https:\/\/api\.github\.com\//.test(a.a))h.Authorization='Bearer '+tk;
+  var h={'Accept':'application/octet-stream'},tk=LS.get('siva_token','');if(tk&&/^https:\/\/api\.github\.com\//.test(a.a))h.Authorization='Bearer '+tk;if(a.h)Object.keys(a.h).forEach(function(k){h[k]=a.h[k]});
   fetch(a.a,{headers:h,signal:ctl.signal}).then(function(res){if(!res.ok)throw new Error('GitHub error '+res.status);
     var total=a.s||+res.headers.get('content-length')||0,got=0,chunks=[],last=Date.now(),lg=0,sp=0;
     function draw(){$('dlb').style.width=(total?Math.min(100,got*100/total):0)+'%';$('dls').textContent=dlMB(got)+(total?' of '+dlMB(total)+' · '+Math.round(got*100/total)+'%':'')+' · '+(sp/1048576).toFixed(2)+' MB/s'}
     if(!res.body||!res.body.getReader)return res.blob();
     var rd=res.body.getReader();function pump(){return rd.read().then(function(x){if(x.done)return new Blob(chunks,{type:'application/vnd.android.package-archive'});chunks.push(x.value);got+=x.value.length;var now=Date.now();if(now-last>=400){sp=(got-lg)/((now-last)/1000);lg=got;last=now;draw()}return pump()})}return pump()})
-  .catch(function(e){if(e&&e.name==='AbortError')throw e;var H=nat('CapacitorHttp');if(!H||!H.request)throw e;$('dls').textContent='Trying the phone network instead…';
+  .catch(function(e){if(e&&e.name==='AbortError')throw e;var H=nat('CapacitorHttp');if(!H||!H.request||a.h)throw e;$('dls').textContent='Trying the phone network instead…';
     return H.request({url:a.u,method:'GET',responseType:'blob',connectTimeout:30000,readTimeout:300000}).then(function(r){if(!r||r.status>=400)throw new Error('GitHub error '+(r&&r.status));var c=atob(String(r.data).replace(/\s/g,'')),u=new Uint8Array(c.length);for(var i=0;i<c.length;i++)u[i]=c.charCodeAt(i);return new Blob([u],{type:'application/vnd.android.package-archive'})}).catch(function(x){throw new Error(((e&&e.message)||e)+' / '+((x&&x.message)||x))})})
   .then(function(bl){DLC=null;$('dlb').style.width='100%';DLF=0;dl(bl,a.n);dlUi(a.n,'Downloaded '+dlMB(bl.size)+'. Open it from your Downloads or the notification and tap Install.','Close','close')}).catch(fail)}
 $('dlc').onclick=function(){var m=$('dlc').dataset.m;
@@ -301,10 +331,79 @@ $('sForks').onclick=function(){LS.set('siva_forks',showForks()?'':'1');drawOpts(
 ['auto','on','off'].forEach(function(m,i){$('sTv'+i).onclick=function(){LS.set('siva_tv',m);drawOpts();applyTv();say('TV mode: '+m)}});
 $('sApps').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-h]');if(!b)return;var f=b.getAttribute('data-h'),h=hidden(),i=h.indexOf(f);if(i<0)h.push(f);else h.splice(i,1);LS.set('siva_hidden',JSON.stringify(h));render()};
 
+/* ---------- cloud storage (Google Drive, MediaFire, Box, any link) ---------- */
+var CKN={gdrive:'Google Drive',mediafire:'MediaFire',box:'Box',link:'Link'};
+function isApk(n){return /\.apk$/i.test(String(n||'').split('?')[0])}
+function cjson(url,h){function msg(j,r){var e=j&&j.error;return (e&&(e.message||(typeof e==='string'&&e)))||(j&&j.message)||('Error '+r)}
+  return fetch(url,{headers:h||{}}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(msg(j,r.status));e.status=r.status;throw e}return j})})
+  .catch(function(e){if(e&&e.status)throw e;var H=nat('CapacitorHttp');if(!H||!H.request)throw e;
+    return H.request({url:url,method:'GET',headers:h||{},responseType:'json',connectTimeout:30000,readTimeout:60000}).then(function(r){if(!r||r.status>=400)throw new Error(msg(r&&r.data,r&&r.status));return typeof r.data==='string'?JSON.parse(r.data):r.data})})}
+function cflat(a){return a.reduce(function(x,y){return x.concat(y)},[])}
+function cKind(u){if(/drive\.google\.com|docs\.google\.com/i.test(u))return 'gdrive';if(/mediafire\.com/i.test(u))return 'mediafire';if(/box\.com/i.test(u))return 'box';return 'link'}
+function gdId(u){var m=/\/folders\/([\w-]+)/.exec(u)||/\/file\/d\/([\w-]+)/.exec(u)||/[?&]id=([\w-]+)/.exec(u)||/^([\w-]{20,})$/.exec(u);return m?m[1]:''}
+function gdFolder(u){return /\/folders\//.test(u)}
+function mfKey(u){var m=/mediafire\.com\/(?:folder|file|view|download)\/([\w]+)/.exec(u)||/mediafire\.com\/\?([\w]+)/.exec(u);return m?m[1]:''}
+function boxH(u){var h={BoxApi:'shared_link='+u},t=LS.get('siva_boxtok','');if(t)h.Authorization='Bearer '+t;return h}
+function gdList(id,depth){var k=LS.get('siva_gkey','');if(!k)return Promise.reject(new Error('Add your Google Drive API key under Keys.'));
+  var q=encodeURIComponent("'"+id+"' in parents and trashed=false");
+  return cjson('https://www.googleapis.com/drive/v3/files?q='+q+'&fields='+encodeURIComponent('files(id,name,size,modifiedTime,mimeType)')+'&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true&key='+encodeURIComponent(k)).then(function(j){
+    var out=[],subs=[];(j.files||[]).forEach(function(f){if(f.mimeType==='application/vnd.google-apps.folder')subs.push(f);else if(isApk(f.name)){var u='https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media&key='+encodeURIComponent(k);out.push({n:f.name,s:+f.size||0,d:f.modifiedTime||'',u:u,a:u})}});
+    if(depth>=2||!subs.length)return out;
+    return Promise.all(subs.slice(0,15).map(function(f){return gdList(f.id,depth+1).catch(function(){return[]})})).then(function(r){return out.concat(cflat(r))})})}
+function boxList(u,id,depth){return cjson('https://api.box.com/2.0/folders/'+id+'/items?limit=200&fields=id,name,size,modified_at,type',boxH(u)).then(function(j){
+    var out=[],subs=[];(j.entries||[]).forEach(function(f){if(f.type==='folder')subs.push(f);else if(f.type==='file'&&isApk(f.name))out.push({n:f.name,s:+f.size||0,d:f.modified_at||'',u:u,a:'https://api.box.com/2.0/files/'+f.id+'/content',bx:u})});
+    if(depth>=2||!subs.length)return out;
+    return Promise.all(subs.slice(0,15).map(function(f){return boxList(u,f.id,depth+1).catch(function(){return[]})})).then(function(r){return out.concat(cflat(r))})})}
+function mfList(key,depth){var b='https://www.mediafire.com/api/1.5/folder/get_content.php?response_format=json&chunk_size=1000&folder_key='+encodeURIComponent(key)+'&content_type=';
+  return cjson(b+'files').then(function(j){var c=(j.response&&j.response.folder_content)||{},out=[];(c.files||[]).forEach(function(f){if(!isApk(f.filename))return;var l=f.links&&f.links.normal_download;out.push({n:f.filename,s:+f.size||0,d:f.created||'',u:l||('https://www.mediafire.com/file/'+f.quickkey+'/'+encodeURIComponent(f.filename)+'/file'),a:'',web:1})});
+    if(depth>=2)return out;
+    return cjson(b+'folders').then(function(k){var subs=((k.response&&k.response.folder_content)||{}).folders||[];return Promise.all(subs.slice(0,15).map(function(f){return mfList(f.folderkey,depth+1).catch(function(){return[]})})).then(function(r){return out.concat(cflat(r))})},function(){return out})})}
+function cScanOne(s){
+  if(s.kind==='gdrive'){if(gdFolder(s.url))return gdList(s.ref,0);
+    var k=LS.get('siva_gkey','');if(k)return cjson('https://www.googleapis.com/drive/v3/files/'+s.ref+'?fields=id,name,size,modifiedTime&supportsAllDrives=true&key='+encodeURIComponent(k)).then(function(f){var u='https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media&key='+encodeURIComponent(k);return[{n:isApk(f.name)?f.name:(f.name||s.name)+'.apk',s:+f.size||0,d:f.modifiedTime||'',u:u,a:u}]});
+    return Promise.resolve([{n:(s.name||'Drive file')+'.apk',s:0,d:'',u:'https://drive.google.com/uc?export=download&id='+s.ref,a:'',web:1}])}
+  if(s.kind==='mediafire'){if(/\/folder\/|\/\?/.test(s.url))return mfList(s.ref,0);return Promise.resolve([{n:decodeURIComponent((/\/file\/\w+\/([^\/?#]+)/.exec(s.url)||[])[1]||(s.name||'MediaFire file')+'.apk'),s:0,d:'',u:s.url,a:'',web:1}])}
+  if(s.kind==='box'){if(!LS.get('siva_boxtok',''))return Promise.resolve([{n:(s.name||'Box file')+'.apk',s:0,d:'',u:s.url,a:'',web:1}]);
+    return cjson('https://api.box.com/2.0/shared_items',boxH(s.url)).then(function(it){if(it.type==='folder')return boxList(s.url,it.id,0);return[{n:isApk(it.name)?it.name:(it.name||s.name)+'.apk',s:+it.size||0,d:it.modified_at||'',u:s.url,a:'https://api.box.com/2.0/files/'+it.id+'/content',bx:s.url}]})}
+  var fn=decodeURIComponent(String(s.url).split('?')[0].split('#')[0].split('/').pop()||'');
+  return Promise.resolve([isApk(fn)?{n:fn,s:0,d:'',u:s.url,a:s.url}:{n:(s.name||fn||'App')+'.apk',s:0,d:'',u:s.url,a:'',web:1}])}
+function cApp(fn){var b=String(fn).replace(/\.apk$/i,''),m=/^(.*?)[\s._-]*v?(\d+(?:\.\d+){1,3}\w*)(?:[\s._-].*)?$/i.exec(b);return m&&m[1]?{b:m[1],v:m[2]}:{b:b,v:''}}
+function cBuild(s,files){var g={},o=[];files.forEach(function(f){var x=cApp(f.n),key=x.b.toLowerCase();if(!g[key]){g[key]={f:'cloud:'+s.id+':'+slugOf(x.b),n:x.b,nm:'',d:'From '+(s.name||CKN[s.kind]),b:'',h:'',ic:'',lb:CKN[s.kind],pin:false,hid:false,cloud:1,rel:[]};o.push(g[key])}
+    g[key].rel.push({t:x.v||dstr(f.d)||'file',n:x.v||f.n,d:f.d||'',p:false,b:'',k:[f]})});
+  o.forEach(function(r){r.rel.sort(function(a,b){return (+new Date(b.d)||0)-(+new Date(a.d)||0)})});return o}
+function cDraw(){$('cList').innerHTML=CS.length?CS.map(function(s){return '<div class="ar"><span>'+esc(s.name||CKN[s.kind])+'<small>'+esc(CKN[s.kind])+' · '+esc(CST[s.id]||'Not read yet')+'</small></span><span class="cb"><button type="button" data-cs="'+esc(s.id)+'">Read</button><button type="button" data-cd="'+esc(s.id)+'">Remove</button></span></div>'}).join(''):'<p class="note">No storage yet. Add a link above.</p>';
+  [1,2,3,4].forEach(function(i){$('cK'+i).setAttribute('aria-pressed',CK===i)})}
+function cloudScan(quiet,only){if(CBUSY||!CS.length)return Promise.resolve();CBUSY=true;var list=only?CS.filter(function(s){return s.id===only}):CS,keep=only?CLOUD.filter(function(r){return r.f.indexOf('cloud:'+only+':')!==0}):[],got=[];
+  if(!quiet)$('cSt').textContent='Reading…';
+  return list.reduce(function(p,s){CST[s.id]='Reading…';if(!$('cloud').classList.contains('hidden'))cDraw();
+    return p.then(function(){return cScanOne(s)}).then(function(files){var a=cBuild(s,files);got=got.concat(a);CST[s.id]=files.length+(files.length===1?' APK':' APKs')+' · '+a.length+(a.length===1?' app':' apps');
+      if(!s.init){var sn=jget('siva_seen',{});a.forEach(function(r){if(!(r.f in sn)&&r.rel[0])sn[r.f]=r.rel[0].t});LS.set('siva_seen',JSON.stringify(sn));s.init=1}},
+      function(e){CST[s.id]='Failed: '+((e&&e.message)||e);var old=CLOUD.filter(function(r){return r.f.indexOf('cloud:'+s.id+':')===0});got=got.concat(old)})},Promise.resolve())
+  .then(function(){var ids=list.map(function(s){return s.id});CLOUD=(only?keep:[]).concat(got);if(!only)CLOUD=got;CLOUD=CLOUD.filter(function(r,i,a){return a.map(function(x){return x.f}).indexOf(r.f)===i});LS.set('siva_cloudapps',JSON.stringify(CLOUD));LS.set('siva_cloud',JSON.stringify(CS));CBUSY=false;
+    $('cSt').textContent=CLOUD.length+(CLOUD.length===1?' app':' apps')+' from cloud storage · '+new Date().toLocaleTimeString();render();if(CUR)drawDetail();if(!$('cloud').classList.contains('hidden'))cDraw()},function(){CBUSY=false})}
+function openCloud(){$('cGk').value=LS.get('siva_gkey','');$('cBt').value=LS.get('siva_boxtok','');cDraw();$('cloud').classList.remove('hidden');$('cloud').scrollTop=0;$('cBack').focus()}
+$('cl').onclick=openCloud;$('cBack').onclick=function(){closePanel('cloud')};
+[1,2,3,4].forEach(function(i){$('cK'+i).onclick=function(){CK=i;cDraw()}});
+$('cUrl').oninput=function(){var u=$('cUrl').value.trim();if(/^https?:\/\//i.test(u)){var k=cKind(u);CK=['','gdrive','mediafire','box','link'].indexOf(k);cDraw()}};
+$('cAdd').onclick=function(){var u=$('cUrl').value.trim(),kind=['','gdrive','mediafire','box','link'][CK],nm=$('cName').value.trim();
+  if(!/^https:\/\/\S+$/i.test(u))return say('Paste a link that starts with https://',true);
+  var ref=kind==='gdrive'?gdId(u):kind==='mediafire'?mfKey(u):'';
+  if(kind==='gdrive'&&!ref)return say('That does not look like a Google Drive link.',true);
+  if(kind==='mediafire'&&!ref)return say('That does not look like a MediaFire link.',true);
+  if(kind==='box'&&!/box\.com\//i.test(u))return say('That does not look like a Box link.',true);
+  if(CS.some(function(s){return s.url===u}))return say('That link is already added.',true);
+  var s={id:slugOf(nm||kind)+'-'+Date.now().toString(36),kind:kind,url:u,ref:ref,name:nm};CS.push(s);LS.set('siva_cloud',JSON.stringify(CS));$('cUrl').value='';$('cName').value='';cDraw();say('Added. Reading apps…');cloudScan(false,s.id)};
+$('cScan').onclick=function(){cloudScan(false)};
+$('cList').onclick=function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;
+  if(b.getAttribute('data-cs'))return void cloudScan(false,b.getAttribute('data-cs'));
+  var id=b.getAttribute('data-cd');if(!id)return;if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again';setTimeout(function(){b.dataset.s='';b.textContent='Remove'},2500);return}
+  CS=CS.filter(function(s){return s.id!==id});CLOUD=CLOUD.filter(function(r){return r.f.indexOf('cloud:'+id+':')!==0});LS.set('siva_cloud',JSON.stringify(CS));LS.set('siva_cloudapps',JSON.stringify(CLOUD));cDraw();render()};
+$('cKs').onclick=function(){LS.set('siva_gkey',$('cGk').value.trim());LS.set('siva_boxtok',$('cBt').value.trim());say('Keys saved.')};
+
 /* ---------- TV remote, keyboard, back ---------- */
 function detectTv(){var m=LS.get('siva_tv','auto');if(m==='on')return true;if(m==='off')return false;var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;return /\b(TV|AFT|BRAVIA|SmartTV|GoogleTV|CrKey)\b/i.test(navigator.userAgent)||(!touch&&/Android/i.test(navigator.userAgent))}
 function applyTv(){TV=detectTv();document.documentElement.classList.toggle('tv',TV);document.body.classList.toggle('tv',TV);if(TV)document.body.classList.add('kb')}
-function scope(){var od=document.querySelector('dialog[open]');if(od)return od;if(!$('settings').classList.contains('hidden'))return $('settings');if(!$('detail').classList.contains('hidden'))return $('detail');return document.body}
+function scope(){var od=document.querySelector('dialog[open]');if(od)return od;if(!$('cloud').classList.contains('hidden'))return $('cloud');if(!$('settings').classList.contains('hidden'))return $('settings');if(!$('detail').classList.contains('hidden'))return $('detail');return document.body}
 function focusables(root){return [].slice.call(root.querySelectorAll('button,input,summary,a[href]')).filter(function(e){return !e.disabled&&e.offsetParent!==null&&e.getAttribute('type')!=='hidden'&&(root!==document.body||!(e.closest('.panel')||e.closest('dialog')))})}
 function isText(e){return e&&e.tagName==='INPUT'&&/text|search|password/.test(e.type)}
 function move(d){var root=scope(),cur=document.activeElement,list=focusables(root);if(!cur||list.indexOf(cur)<0){if(list.length)list[0].focus();return}
@@ -314,7 +413,7 @@ function move(d){var root=scope(),cur=document.activeElement,list=focusables(roo
     else{p=d==='down'?qy-cy:cy-qy;if(p<=2)return;s=p+Math.abs(qx-cx)*2}
     if(s<bs){bs=s;best=e}});
   if(best)best.focus()}
-function goBack(){if($('edd').open){$('edd').close();return true}if($('dld').open){$('dlx').click();return true}if(!$('settings').classList.contains('hidden')){closePanel('settings');return true}if(!$('detail').classList.contains('hidden')){closePanel('detail');return true}return false}
+function goBack(){if($('edd').open){$('edd').close();return true}if($('dld').open){$('dlx').click();return true}if(!$('cloud').classList.contains('hidden')){closePanel('cloud');return true}if(!$('settings').classList.contains('hidden')){closePanel('settings');return true}if(!$('detail').classList.contains('hidden')){closePanel('detail');return true}return false}
 document.addEventListener('keydown',function(e){
   var k=e.key,map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Left:'left',Right:'right',Up:'up',Down:'down'};
   if(map[k]){document.body.classList.add('kb');if(isText(e.target)&&(map[k]==='left'||map[k]==='right'))return;e.preventDefault();move(map[k]);return}
