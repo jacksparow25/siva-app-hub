@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Returning to the app</title></head>
+<body style="font-family:sans-serif;padding:24px"><p id="m">Returning to the app…</p>
+<script>
+var t='com.siva.apphub://oauth'+(location.search||'');
+location.replace(t);
+setTimeout(function(){var m=document.getElementById('m');m.textContent='';var a=document.createElement('a');a.href=t;a.textContent='Tap here to return to the app';m.appendChild(a)},1500);
+</script></body></html>
