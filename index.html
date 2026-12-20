@@ -102,7 +102,21 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
 
 <section id="cloud" class="panel hidden" aria-label="Cloud storage"><div class="wrap">
   <div class="ph"><button id="cBack" type="button">← Back</button><div class="tx"><h2>Cloud storage</h2></div></div>
-  <div class="sec"><h3>Add a storage</h3>
+  <div class="sec"><h3>Connect an account</h3>
+    <div class="row"><button id="cAg" type="button">＋ Google</button><button id="cAd" type="button">＋ Dropbox</button><button id="cAo" type="button">＋ OneDrive</button></div>
+    <p class="note">Sign in as many accounts as you like, for example 5 to 7 Google accounts. Every APK in each account shows up in this hub.</p>
+    <details style="margin-top:10px"><summary>One-time setup: app IDs</summary>
+      <label for="cIg" class="note">Google client ID (iOS type, bundle ID com.siva.apphub)</label>
+      <input id="cIg" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="cId" class="note">Dropbox app key</label>
+      <input id="cId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="cIo" class="note">Microsoft application (client) ID</label>
+      <input id="cIo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="cIs" class="pri big" type="button">Save IDs</button>
+      <p class="note">These IDs identify this app, not you. Make them once; every account uses them.</p>
+    </details>
+  </div>
+  <div class="sec"><h3>Add a link (public folder or file)</h3>
     <div class="row"><button id="cK1" type="button">Google Drive</button><button id="cK2" type="button">MediaFire</button></div>
     <div class="row"><button id="cK3" type="button">Box</button><button id="cK4" type="button">Other link</button></div>
     <label for="cUrl" class="note">Paste the link of a shared folder or file (the type is picked from the link)</label>
@@ -115,7 +129,7 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
   <div class="sec"><h3>My storages</h3><div id="cList"></div>
     <button id="cScan" class="big" type="button">Read all storages now</button><p id="cSt" class="note"></p>
   </div>
-  <div class="sec"><h3>Keys (kept only on this phone)</h3>
+  <div class="sec"><h3>Keys for public links (optional)</h3>
     <label for="cGk" class="note" style="margin:0">Google Drive API key (needed to read a Drive folder)</label>
     <input id="cGk" type="password" autocomplete="off">
     <label for="cBt" class="note">Box access token (needed to read a Box link)</label>
@@ -287,9 +301,10 @@ function dlMB(n){return (n/1048576).toFixed(n>=104857600?0:1)+' MB'}
 function dlUi(name,msg,btn,mode){$('dlt').textContent=name;$('dls').textContent=msg;$('dlc').textContent=btn;$('dlc').dataset.m=mode;$('dlc').className=mode==='cancel'?'':'pri'}
 function dlStart(a,title){
   if(a.web){openWeb(a.u);return}
+  if(a.res)return cRes(a).then(function(b){dlStart(Object.assign({},b,{res:0,o:a}),title)},function(e){say('Could not start: '+((e&&e.message)||e),true)});
   if(a.bx)a=Object.assign({},a,{h:boxH(a.bx)});
   if(DLC)return say('A download is already running.',true);
-  DLA=a;DLF=0;$('dlb').style.width='0';$('dlw').classList.remove('hidden');if(!$('dld').open)$('dld').showModal();$('dlc').focus();
+  DLA=a.o||a;DLF=0;$('dlb').style.width='0';$('dlw').classList.remove('hidden');if(!$('dld').open)$('dld').showModal();$('dlc').focus();
   var P=natOk('ApkInstaller')&&!a.h?nat('ApkInstaller'):null;DLN=P;
   if(P)return dlNative(P,a);dlWeb(a)}
 function dlNative(P,a){
@@ -332,12 +347,13 @@ $('sForks').onclick=function(){LS.set('siva_forks',showForks()?'':'1');drawOpts(
 $('sApps').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-h]');if(!b)return;var f=b.getAttribute('data-h'),h=hidden(),i=h.indexOf(f);if(i<0)h.push(f);else h.splice(i,1);LS.set('siva_hidden',JSON.stringify(h));render()};
 
 /* ---------- cloud storage (Google Drive, MediaFire, Box, any link) ---------- */
-var CKN={gdrive:'Google Drive',mediafire:'MediaFire',box:'Box',link:'Link'};
+var CKN={gdrive:'Google Drive',mediafire:'MediaFire',box:'Box',link:'Link',dropbox:'Dropbox',onedrive:'OneDrive'};
 function isApk(n){return /\.apk$/i.test(String(n||'').split('?')[0])}
-function cjson(url,h){function msg(j,r){var e=j&&j.error;return (e&&(e.message||(typeof e==='string'&&e)))||(j&&j.message)||('Error '+r)}
-  return fetch(url,{headers:h||{}}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(msg(j,r.status));e.status=r.status;throw e}return j})})
+function cjson(url,h,m,b){h=Object.assign({},h||{});if(b)h['Content-Type']='application/json';m=m||'GET';
+  function msg(j,r){var e=j&&j.error;return (e&&(e.message||(typeof e==='string'&&e)))||(j&&(j.message||j.error_summary))||('Error '+r)}
+  return fetch(url,{method:m,headers:h,body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(msg(j,r.status));e.status=r.status;throw e}return j})})
   .catch(function(e){if(e&&e.status)throw e;var H=nat('CapacitorHttp');if(!H||!H.request)throw e;
-    return H.request({url:url,method:'GET',headers:h||{},responseType:'json',connectTimeout:30000,readTimeout:60000}).then(function(r){if(!r||r.status>=400)throw new Error(msg(r&&r.data,r&&r.status));return typeof r.data==='string'?JSON.parse(r.data):r.data})})}
+    return H.request({url:url,method:m,headers:h,data:b||undefined,responseType:'json',connectTimeout:30000,readTimeout:60000}).then(function(r){if(!r||r.status>=400)throw new Error(msg(r&&r.data,r&&r.status));return typeof r.data==='string'?JSON.parse(r.data):r.data})})}
 function cflat(a){return a.reduce(function(x,y){return x.concat(y)},[])}
 function cKind(u){if(/drive\.google\.com|docs\.google\.com/i.test(u))return 'gdrive';if(/mediafire\.com/i.test(u))return 'mediafire';if(/box\.com/i.test(u))return 'box';return 'link'}
 function gdId(u){var m=/\/folders\/([\w-]+)/.exec(u)||/\/file\/d\/([\w-]+)/.exec(u)||/[?&]id=([\w-]+)/.exec(u)||/^([\w-]{20,})$/.exec(u);return m?m[1]:''}
@@ -359,6 +375,7 @@ function mfList(key,depth){var b='https://www.mediafire.com/api/1.5/folder/get_c
     if(depth>=2)return out;
     return cjson(b+'folders').then(function(k){var subs=((k.response&&k.response.folder_content)||{}).folders||[];return Promise.all(subs.slice(0,15).map(function(f){return mfList(f.folderkey,depth+1).catch(function(){return[]})})).then(function(r){return out.concat(cflat(r))})},function(){return out})})}
 function cScanOne(s){
+  if(s.acct)return oaScan(s);
   if(s.kind==='gdrive'){if(gdFolder(s.url))return gdList(s.ref,0);
     var k=LS.get('siva_gkey','');if(k)return cjson('https://www.googleapis.com/drive/v3/files/'+s.ref+'?fields=id,name,size,modifiedTime&supportsAllDrives=true&key='+encodeURIComponent(k)).then(function(f){var u='https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media&key='+encodeURIComponent(k);return[{n:isApk(f.name)?f.name:(f.name||s.name)+'.apk',s:+f.size||0,d:f.modifiedTime||'',u:u,a:u}]});
     return Promise.resolve([{n:(s.name||'Drive file')+'.apk',s:0,d:'',u:'https://drive.google.com/uc?export=download&id='+s.ref,a:'',web:1}])}
@@ -381,7 +398,7 @@ function cloudScan(quiet,only){if(CBUSY||!CS.length)return Promise.resolve();CBU
       function(e){CST[s.id]='Failed: '+((e&&e.message)||e);var old=CLOUD.filter(function(r){return r.f.indexOf('cloud:'+s.id+':')===0});got=got.concat(old)})},Promise.resolve())
   .then(function(){var ids=list.map(function(s){return s.id});CLOUD=(only?keep:[]).concat(got);if(!only)CLOUD=got;CLOUD=CLOUD.filter(function(r,i,a){return a.map(function(x){return x.f}).indexOf(r.f)===i});LS.set('siva_cloudapps',JSON.stringify(CLOUD));LS.set('siva_cloud',JSON.stringify(CS));CBUSY=false;
     $('cSt').textContent=CLOUD.length+(CLOUD.length===1?' app':' apps')+' from cloud storage · '+new Date().toLocaleTimeString();render();if(CUR)drawDetail();if(!$('cloud').classList.contains('hidden'))cDraw()},function(){CBUSY=false})}
-function openCloud(){$('cGk').value=LS.get('siva_gkey','');$('cBt').value=LS.get('siva_boxtok','');cDraw();$('cloud').classList.remove('hidden');$('cloud').scrollTop=0;$('cBack').focus()}
+function openCloud(){$('cIg').value=LS.get('siva_cid_gdrive','');$('cId').value=LS.get('siva_cid_dropbox','');$('cIo').value=LS.get('siva_cid_onedrive','');$('cGk').value=LS.get('siva_gkey','');$('cBt').value=LS.get('siva_boxtok','');cDraw();$('cloud').classList.remove('hidden');$('cloud').scrollTop=0;$('cBack').focus()}
 $('cl').onclick=openCloud;$('cBack').onclick=function(){closePanel('cloud')};
 [1,2,3,4].forEach(function(i){$('cK'+i).onclick=function(){CK=i;cDraw()}});
 $('cUrl').oninput=function(){var u=$('cUrl').value.trim();if(/^https?:\/\//i.test(u)){var k=cKind(u);CK=['','gdrive','mediafire','box','link'].indexOf(k);cDraw()}};
@@ -399,6 +416,59 @@ $('cList').onclick=function(e){var b=e.target.closest&&e.target.closest('button'
   var id=b.getAttribute('data-cd');if(!id)return;if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again';setTimeout(function(){b.dataset.s='';b.textContent='Remove'},2500);return}
   CS=CS.filter(function(s){return s.id!==id});CLOUD=CLOUD.filter(function(r){return r.f.indexOf('cloud:'+id+':')!==0});LS.set('siva_cloud',JSON.stringify(CS));LS.set('siva_cloudapps',JSON.stringify(CLOUD));cDraw();render()};
 $('cKs').onclick=function(){LS.set('siva_gkey',$('cGk').value.trim());LS.set('siva_boxtok',$('cBt').value.trim());say('Keys saved.')};
+
+/* ---------- sign in to cloud accounts (many accounts, many clouds) ---------- */
+var OA=null;
+var PROV={gdrive:{auth:'https://accounts.google.com/o/oauth2/v2/auth',tok:'https://oauth2.googleapis.com/token',scope:'https://www.googleapis.com/auth/drive.readonly email',ru:'com.siva.apphub:/oauth2redirect',x:'&access_type=offline&prompt=select_account%20consent'},
+  dropbox:{auth:'https://www.dropbox.com/oauth2/authorize',tok:'https://api.dropboxapi.com/oauth2/token',scope:'',ru:'com.siva.apphub://oauth',x:'&token_access_type=offline&force_reauthentication=true'},
+  onedrive:{auth:'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',tok:'https://login.microsoftonline.com/common/oauth2/v2.0/token',scope:'Files.Read offline_access User.Read',ru:'com.siva.apphub://oauth',x:'&prompt=select_account',rs:1}};
+var CLIENT={gdrive:'',dropbox:'',onedrive:''};
+function cid(k){return LS.get('siva_cid_'+k,'')||CLIENT[k]||''}
+function rnd(n){var a=new Uint8Array(n),o='';crypto.getRandomValues(a);for(var i=0;i<n;i++)o+='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'.charAt(a[i]%66);return o}
+function pkce(v){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)).then(function(h){var b='',u=new Uint8Array(h);for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')})}
+function ctok(url,o){var H=nat('CapacitorHttp');
+  function bad(j,r){var e=new Error((j&&(j.error_description||(typeof j.error==='string'&&j.error)))||('Error '+r));e.http=1;return e}
+  function viaFetch(){var f=new URLSearchParams();Object.keys(o).forEach(function(k){f.append(k,o[k])});return fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:f.toString()}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw bad(j,r.status);return j})})}
+  if(!H||!H.request)return viaFetch();
+  return H.request({url:url,method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},data:o,responseType:'json',connectTimeout:30000,readTimeout:60000}).then(function(r){var j=typeof r.data==='string'?JSON.parse(r.data):r.data;if(!r||r.status>=400)throw bad(j,r&&r.status);return j},function(e){if(e&&e.http)throw e;return viaFetch()})}
+function oaConnect(k){var P=PROV[k],c=cid(k);if(!c){var d=document.querySelector('#cloud details');if(d)d.open=true;$('cI'+{gdrive:'g',dropbox:'d',onedrive:'o'}[k]).focus();return say('First add the app ID of '+CKN[k]+' under One-time setup.',true)}
+  var ver=rnd(64),st=rnd(20);return pkce(ver).then(function(ch){OA={k:k,ver:ver,st:st,cid:c};LS.set('siva_oa',JSON.stringify(OA));
+    var url=P.auth+'?response_type=code&client_id='+encodeURIComponent(c)+'&redirect_uri='+encodeURIComponent(P.ru)+(P.scope?'&scope='+encodeURIComponent(P.scope):'')+'&state='+st+'&code_challenge='+ch+'&code_challenge_method=S256'+P.x;
+    var B=nat('Browser');if(B&&B.open)B.open({url:url});else openWeb(url)},function(){say('Sign-in is not possible here.',true)})}
+function oaWho(k,t){var A={Authorization:'Bearer '+t};
+  if(k==='gdrive')return cjson('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)',A).then(function(j){return (j.user&&(j.user.emailAddress||j.user.displayName))||''});
+  if(k==='dropbox')return cjson('https://api.dropboxapi.com/2/users/get_current_account',A,'POST').then(function(j){return j.email||(j.name&&j.name.display_name)||''});
+  return cjson('https://graph.microsoft.com/v1.0/me?$select=userPrincipalName,displayName',A).then(function(j){return j.userPrincipalName||j.displayName||''})}
+function oaDone(url){url=String(url||'');if(url.indexOf('com.siva.apphub')!==0)return;
+  try{var B=nat('Browser');if(B&&B.close)B.close()}catch(e){}
+  var p=new URLSearchParams(url.split('#')[0].split('?')[1]||''),o=OA||jget('siva_oa',null);if(!o||p.get('state')!==o.st)return;OA=null;LS.set('siva_oa','');
+  if(p.get('error'))return say('Sign-in stopped: '+p.get('error'),true);
+  var P=PROV[o.k];say('Signing in…');
+  ctok(P.tok,{grant_type:'authorization_code',code:p.get('code'),redirect_uri:P.ru,client_id:o.cid,code_verifier:o.ver}).then(function(j){
+    var at=j.access_token,exp=Date.now()+(+j.expires_in||3600)*1000;
+    return oaWho(o.k,at).catch(function(){return ''}).then(function(who){who=who||CKN[o.k];
+      var s=CS.filter(function(x){return x.acct&&x.kind===o.k&&x.name===who})[0];if(!s){s={id:o.k+'-'+Date.now().toString(36),kind:o.k,acct:1,name:who,url:'',ref:''};CS.push(s)}
+      s.at=at;s.exp=exp;if(j.refresh_token)s.rt=j.refresh_token;LS.set('siva_cloud',JSON.stringify(CS));
+      say(s.rt?'Connected '+who:'Connected '+who+', but without long sign-in. It will ask again in an hour.',!s.rt);cDraw();cloudScan(false,s.id)})}).catch(function(e){say('Sign-in failed: '+((e&&e.message)||e),true)})}
+function oaToken(s){if(s.at&&s.exp>Date.now()+60000)return Promise.resolve(s.at);var P=PROV[s.kind];
+  if(!s.rt)return Promise.reject(new Error('Sign in again (no saved login)'));
+  var o={grant_type:'refresh_token',refresh_token:s.rt,client_id:cid(s.kind)};if(P.rs)o.scope=P.scope;
+  return ctok(P.tok,o).then(function(j){s.at=j.access_token;s.exp=Date.now()+(+j.expires_in||3600)*1000;if(j.refresh_token)s.rt=j.refresh_token;LS.set('siva_cloud',JSON.stringify(CS));return s.at},function(e){throw new Error('Sign in again ('+((e&&e.message)||e)+')')})}
+function oaScan(s){return oaToken(s).then(function(t){var A={Authorization:'Bearer '+t},out=[];
+  if(s.kind==='gdrive'){var q=encodeURIComponent("(mimeType='application/vnd.android.package-archive' or name contains 'apk') and trashed=false");
+    function pg(tk,n){return cjson('https://www.googleapis.com/drive/v3/files?q='+q+'&fields='+encodeURIComponent('nextPageToken,files(id,name,size,modifiedTime)')+'&pageSize=200&corpora=allDrives&includeItemsFromAllDrives=true&supportsAllDrives=true'+(tk?'&pageToken='+encodeURIComponent(tk):''),A).then(function(j){(j.files||[]).forEach(function(f){if(isApk(f.name))out.push({n:f.name,s:+f.size||0,d:f.modifiedTime||'',u:'https://drive.google.com/file/d/'+f.id+'/view',a:'https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media&supportsAllDrives=true',res:1,ga:s.id})});return j.nextPageToken&&n<4?pg(j.nextPageToken,n+1):out})}
+    return pg('',1)}
+  if(s.kind==='dropbox')return cjson('https://api.dropboxapi.com/2/files/search_v2',A,'POST',{query:'apk',options:{file_extensions:['apk'],max_results:200,file_status:'active'}}).then(function(j){return (j.matches||[]).map(function(m){return m.metadata&&m.metadata.metadata}).filter(function(f){return f&&f['.tag']==='file'&&isApk(f.name)}).map(function(f){return{n:f.name,s:+f.size||0,d:f.server_modified||'',u:'https://www.dropbox.com/home'+(f.path_display||''),a:'',res:1,ga:s.id,p:f.id}})});
+  function pgo(u,n){return cjson(u,A).then(function(j){(j.value||[]).forEach(function(f){if(f.file&&isApk(f.name))out.push({n:f.name,s:+f.size||0,d:f.lastModifiedDateTime||'',u:f.webUrl||'https://onedrive.live.com',a:'',res:1,ga:s.id,p:f.id})});return j['@odata.nextLink']&&n<4?pgo(j['@odata.nextLink'],n+1):out})}
+  return pgo("https://graph.microsoft.com/v1.0/me/drive/root/search(q='.apk')?$top=200&$select=id,name,size,lastModifiedDateTime,webUrl,file",1)})}
+function cRes(a){var s=CS.filter(function(x){return x.id===a.ga})[0];if(!s)return Promise.reject(new Error('Account not found. Connect it again.'));
+  return oaToken(s).then(function(t){var A={Authorization:'Bearer '+t};
+    if(s.kind==='gdrive')return Object.assign({},a,{h:A});
+    if(s.kind==='dropbox')return cjson('https://api.dropboxapi.com/2/files/get_temporary_link',A,'POST',{path:a.p}).then(function(j){return Object.assign({},a,{a:j.link,u:j.link})});
+    return cjson('https://graph.microsoft.com/v1.0/me/drive/items/'+encodeURIComponent(a.p),A).then(function(j){var l=j['@microsoft.graph.downloadUrl'];if(!l)throw new Error('No download link.');return Object.assign({},a,{a:l,u:l})})})}
+$('cAg').onclick=function(){oaConnect('gdrive')};$('cAd').onclick=function(){oaConnect('dropbox')};$('cAo').onclick=function(){oaConnect('onedrive')};
+$('cIs').onclick=function(){LS.set('siva_cid_gdrive',$('cIg').value.trim());LS.set('siva_cid_dropbox',$('cId').value.trim());LS.set('siva_cid_onedrive',$('cIo').value.trim());say('IDs saved.')};
+var AO=nat('App');if(AO&&AO.addListener)AO.addListener('appUrlOpen',function(e){oaDone(e&&e.url)});
 
 /* ---------- TV remote, keyboard, back ---------- */
 function detectTv(){var m=LS.get('siva_tv','auto');if(m==='on')return true;if(m==='off')return false;var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;return /\b(TV|AFT|BRAVIA|SmartTV|GoogleTV|CrKey)\b/i.test(navigator.userAgent)||(!touch&&/Android/i.test(navigator.userAgent))}
