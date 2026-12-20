@@ -432,7 +432,7 @@ function cloudScan(quiet,only){if(CBUSY||!CS.length)return Promise.resolve();CBU
       function(e){CST[s.id]='Failed: '+((e&&e.message)||e);var old=CLOUD.filter(function(r){return r.f.indexOf('cloud:'+s.id+':')===0});got=got.concat(old)})},Promise.resolve())
   .then(function(){var ids=list.map(function(s){return s.id});CLOUD=(only?keep:[]).concat(got);if(!only)CLOUD=got;CLOUD=CLOUD.filter(function(r,i,a){return a.map(function(x){return x.f}).indexOf(r.f)===i});LS.set('siva_cloudapps',JSON.stringify(CLOUD));LS.set('siva_cloud',JSON.stringify(CS));CBUSY=false;
     $('cSt').textContent=CLOUD.length+(CLOUD.length===1?' app':' apps')+' from cloud storage · '+new Date().toLocaleTimeString();render();if(CUR)drawDetail();if(!$('cloud').classList.contains('hidden'))cDraw()},function(){CBUSY=false})}
-function cLoad(){$('cIg').value=LS.get('siva_cid_gdrive','');$('cId').value=LS.get('siva_cid_dropbox','');$('cIo').value=LS.get('siva_cid_onedrive','');$('cGk').value=LS.get('siva_gkey','');$('cBt').value=LS.get('siva_boxtok','');cDraw()}
+function cLoad(){$('cIg').value=LS.get('siva_cid_gdrive','')||CLIENT.gdrive;$('cId').value=LS.get('siva_cid_dropbox','');$('cIo').value=LS.get('siva_cid_onedrive','');$('cGk').value=LS.get('siva_gkey','');$('cBt').value=LS.get('siva_boxtok','');cDraw()}
 function openCloud(){cLoad();openSettings();setTimeout(function(){$('cSec').scrollIntoView()},60)}
 $('cl').onclick=openCloud;$('cBack').onclick=function(){closePanel('cloud')};
 [1,2,3,4].forEach(function(i){$('cK'+i).onclick=function(){CK=i;cDraw()}});
@@ -457,7 +457,7 @@ var OA=null;
 var PROV={box:{auth:'https://account.box.com/api/oauth2/authorize',tok:'https://api.box.com/oauth2/token',scope:'',ru:'',x:'',np:1},gdrive:{auth:'https://accounts.google.com/o/oauth2/v2/auth',tok:'https://oauth2.googleapis.com/token',scope:'https://www.googleapis.com/auth/drive.readonly email',ru:'com.siva.apphub:/oauth2redirect',x:'&access_type=offline&prompt=select_account%20consent'},
   dropbox:{auth:'https://www.dropbox.com/oauth2/authorize',tok:'https://api.dropboxapi.com/oauth2/token',scope:'',ru:'com.siva.apphub://oauth',x:'&token_access_type=offline&force_reauthentication=true'},
   onedrive:{auth:'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',tok:'https://login.microsoftonline.com/common/oauth2/v2.0/token',scope:'Files.Read offline_access User.Read',ru:'com.siva.apphub://oauth',x:'&prompt=select_account',rs:1}};
-var CLIENT={box:'',gdrive:'',dropbox:'',onedrive:''};
+var CLIENT={box:'',gdrive:'517186122152-b85c942tchehaqma55kvv26nnjgg4vj1.apps.googleusercontent.com',dropbox:'',onedrive:''};
 function ruOf(k){return k==='box'?LS.get('siva_box_ru',''):PROV[k].ru}
 function cid(k){return LS.get('siva_cid_'+k,'')||CLIENT[k]||''}
 function rnd(n){var a=new Uint8Array(n),o='';crypto.getRandomValues(a);for(var i=0;i<n;i++)o+='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'.charAt(a[i]%66);return o}
