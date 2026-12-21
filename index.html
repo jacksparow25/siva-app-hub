@@ -48,6 +48,9 @@ body.tv .ico{width:96px;height:96px;line-height:96px;font-size:2.8rem;border-rad
 .chip.new{background:var(--acc);border-color:var(--acc);color:var(--accink)}
 .chip.me{border-color:var(--ok);color:var(--ok)}
 .chip.inst{border-color:var(--ok);color:var(--ok);margin-left:0;margin-right:6px}
+#ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translate(-50%,-70px);z-index:30;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:8px 16px;font-size:.85rem;pointer-events:none;transition:transform .12s}#ptr.on{transform:translate(-50%,0)}
+.tile.sel{outline:3px solid var(--acc);background:var(--chip)}.tile .tick{position:absolute;left:8px;top:8px;width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--accink);font-weight:800;font-size:.8rem;text-align:center;line-height:22px;z-index:2}
+#selbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;gap:8px;align-items:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}#selbar b{flex:1;font-size:.95rem}#selbar button{flex:none;min-height:0;padding:10px 14px}
 .irow{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card);margin-bottom:8px}.irow .tx{flex:1;min-width:0}.irow .tx strong,.irow .tx small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.irow .ico{width:48px;height:48px;line-height:48px;font-size:1.4rem;border-radius:12px;flex:none}.irow button{flex:none;min-height:0;padding:8px 12px}
 .empty{color:var(--dim);padding:28px 4px;max-width:560px}
 .panel{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;background:var(--bg);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}
@@ -94,6 +97,8 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
     <button id="st" type="button" aria-label="Settings">⚙ Settings</button>
   </div>
   <nav id="tabs" class="tabs hidden" aria-label="Storages"></nav>
+  <div id="selbar" class="hidden"><b id="selN"></b><button id="selOut" type="button" class="pri">↗ Share outside app</button><button id="selX" type="button">✕</button></div>
+  <div id="ptr" aria-hidden="true">↓ Pull to refresh</div>
   <div id="hbarw"><div id="hbar"></div></div>
 </header>
 <main id="home"><div id="grid"></div><div id="empty" class="empty hidden"></div></main>
@@ -304,7 +309,7 @@ function iconHtml(r,cls){var im=instOf(r),src=r.ic||(im&&im.icon)||(r.link||r.cl
 function badge(r){var seen=jget('siva_seen',{}),v0=rels(r)[0];if(!v0)return '';var t=v0.t;if(LS.get('siva_inited','')!=='1')return '';if(!(r.f in seen))return '<span class="chip new">NEW</span>';return seen[r.f]!==t?'<span class="chip new">UPDATE</span>':''}
 function render(){
   drawTabs();var list=apps(),g=$('grid'),keep=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-k');
-  g.innerHTML=list.map(function(r){var v=rels(r)[0],k=v&&v.k[0];return '<button class="tile" type="button" data-k="'+esc(r.f)+'">'+badge(r)+iconHtml(r)+'<span class="tt"><strong>'+(instOf(r)?'<span class="chip inst" title="Installed">✓ Installed</span>':'')+esc(title(r))+(r.f===SELF?'<span class="chip me">this app</span>':'')+'</strong><small>'+(v?esc(v.t)+' · '+kb(k.s):'No download yet')+'</small><small>'+esc(r.lb||(v?ago(v.d):''))+'</small></span><span class="pn'+(isPin(r)?' on':'')+'" role="button" data-pin="'+esc(r.f)+'" aria-label="'+(isPin(r)?'Unpin':'Pin')+'">'+(isPin(r)?'📌':'☆')+'</span></button>'}).join('');
+  g.innerHTML=list.map(function(r){var v=rels(r)[0],k=v&&v.k[0];return '<button class="tile'+(SELK[r.f]?' sel':'')+'" type="button" data-k="'+esc(r.f)+'">'+(SELK[r.f]?'<span class="tick">✓</span>':'')+badge(r)+iconHtml(r)+'<span class="tt"><strong>'+(instOf(r)?'<span class="chip inst" title="Installed">✓ Installed</span>':'')+esc(title(r))+(r.f===SELF?'<span class="chip me">this app</span>':'')+'</strong><small>'+(v?esc(v.t)+' · '+kb(k.s):'No download yet')+'</small><small>'+esc(r.lb||(v?ago(v.d):''))+'</small></span><span class="pn'+(isPin(r)?' on':'')+'" role="button" data-pin="'+esc(r.f)+'" aria-label="'+(isPin(r)?'Unpin':'Pin')+'">'+(isPin(r)?'📌':'☆')+'</span></button>'}).join('');
   var em=$('empty');
   if(!list.length){var o=owners().join(', ');em.classList.remove('hidden');
     em.textContent=(TAB!=='gh'&&!$('q').value.trim())?'No apps read from this storage yet. Open Settings > Cloud storage and tap Read.':ERR&&!ALL.length?(ERR.limit?'GitHub says the request limit was reached. Wait a while, or add a token in Settings.':(ERR.status===404?'The GitHub account “'+o+'” was not found. Check it in Settings.':'Could not reach GitHub. Check the internet and tap Refresh.')):(ALL.length?'No app matches.':'No app with an APK release was found for '+o+'. Publish an app with its APK and it will show up here.')}
@@ -377,7 +382,7 @@ $('dlx').onclick=function(){if(DLC){if(DLN&&DLN.cancel)DLN.cancel();else if(DLC.
 $('dld').addEventListener('cancel',function(e){e.preventDefault();$('dlx').click()});
 
 /* ---------- buttons ---------- */
-$('grid').onclick=function(e){var p=e.target.closest&&e.target.closest('[data-pin]');if(p)return void togglePin(p.getAttribute('data-pin'));var b=e.target.closest&&e.target.closest('.tile');if(b)openApp(b.getAttribute('data-k'))};
+$('grid').onclick=function(e){var p=e.target.closest&&e.target.closest('[data-pin]');if(p&&SELN===0)return void togglePin(p.getAttribute('data-pin'));var b=e.target.closest&&e.target.closest('.tile');if(LPD){LPD=false;return}if(b){if(SELN>0)selToggle(b.getAttribute('data-k'));else openApp(b.getAttribute('data-k'))}};
 $('tabs').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-t]');if(!b)return;TAB=b.getAttribute('data-t');LS.set('siva_tab',TAB);render();window.scrollTo(0,0)};
 $('dPin').onclick=function(){if(CUR)togglePin(CUR)};
 $('dBack').onclick=function(){closePanel('detail')};$('sBack').onclick=function(){closePanel('settings')};
@@ -569,7 +574,7 @@ function move(d){var root=scope(),cur=document.activeElement,list=focusables(roo
     else{p=d==='down'?qy-cy:cy-qy;if(p<=2)return;s=p+Math.abs(qx-cx)*2}
     if(s<bs){bs=s;best=e}});
   if(best)best.focus()}
-function goBack(){if($('edd').open){$('edd').close();return true}if($('dld').open){$('dlx').click();return true}if(!$('inst').classList.contains('hidden')){closePanel('inst');return true}if(!$('cloud').classList.contains('hidden')){closePanel('cloud');return true}if(!$('settings').classList.contains('hidden')){closePanel('settings');return true}if(!$('detail').classList.contains('hidden')){closePanel('detail');return true}return false}
+function goBack(){if(SELN>0){selClear();return true}if($('edd').open){$('edd').close();return true}if($('dld').open){$('dlx').click();return true}if(!$('inst').classList.contains('hidden')){closePanel('inst');return true}if(!$('cloud').classList.contains('hidden')){closePanel('cloud');return true}if(!$('settings').classList.contains('hidden')){closePanel('settings');return true}if(!$('detail').classList.contains('hidden')){closePanel('detail');return true}return false}
 document.addEventListener('keydown',function(e){
   var k=e.key,map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Left:'left',Right:'right',Up:'up',Down:'down'};
   if(map[k]){document.body.classList.add('kb');if(isText(e.target)&&(map[k]==='left'||map[k]==='right'))return;e.preventDefault();move(map[k]);return}
@@ -580,6 +585,18 @@ document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.scrollInt
 document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.getAttribute('data-ic'))t.remove()},true);
 document.addEventListener('load',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.getAttribute('data-ic'))t.parentNode.classList.add('has')},true);
 /* v1.2.0: installed apps (tab, symbol, real icon, uninstall, share) */
+var SELK={},SELN=0,LPD=false,LPT=0;
+function selToggle(f){if(SELK[f]){delete SELK[f];SELN--}else{SELK[f]=1;SELN++}selDraw();render()}
+function selClear(){SELK={};SELN=0;selDraw();render()}
+function selDraw(){$('selbar').classList.toggle('hidden',SELN===0);$('selN').textContent=SELN+(SELN===1?' app selected':' apps selected')}
+function selShare(){var rs=ALLX().filter(function(r){return SELK[r.f]});if(!rs.length)return;var t=rs.map(function(r){var v=rels(r)[0],u=r.h||(v&&v.k&&v.k[0]&&v.k[0].u)||'';return title(r)+(v?' '+v.t:'')+(u?'\n'+u:'')}).join('\n\n');
+  if(navigator.share)return navigator.share({title:'Apps from Siva’s App Hub',text:t}).catch(function(){});
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){say('Links copied.')},function(){say(t)});else say(t)}
+$('selOut').onclick=selShare;$('selX').onclick=selClear;
+(function(){var g=$('grid');function cancel(){clearTimeout(LPT)}
+  function start(e){LPD=false;var t=e.target.closest&&e.target.closest('.tile');if(!t||e.target.closest('[data-pin]'))return;cancel();LPT=setTimeout(function(){LPD=true;selToggle(t.getAttribute('data-k'));if(navigator.vibrate)try{navigator.vibrate(30)}catch(x){}},550)}
+  g.addEventListener('touchstart',start,{passive:true});g.addEventListener('mousedown',start);['touchmove','touchend','touchcancel','mouseup','mouseleave'].forEach(function(n){g.addEventListener(n,cancel,{passive:true})});
+  g.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('.tile'))e.preventDefault()})})();
 var INSTL=[],INSTOK=false,INSTERR='';
 function nrm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 function instOf(r){if(!INSTL.length||!r)return null;var a=nrm(title(r)),b=nrm(String(r.f||'').split('/')[1]);for(var i=0;i<INSTL.length;i++){var n=nrm(INSTL[i].name);if(n&&(n===a||n===b))return INSTL[i]}return null}
@@ -597,6 +614,13 @@ $('ins').onclick=function(){instDraw();$('inst').classList.remove('hidden');$('i
 $('iList').onclick=function(e){var u=e.target.closest&&e.target.closest('button[data-un]'),s=e.target.closest&&e.target.closest('button[data-sh]');if(u)instRemove(INSTL[+u.getAttribute('data-un')]);if(s){var a=INSTL[+s.getAttribute('data-sh')],r=ALLX().filter(function(x){var m=instOf(x);return m&&m.pkg===a.pkg})[0];if(r)shareApp(r,rels(r)[0])}};
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&natOk('ApkInstaller'))instLoad()});
 setTimeout(instLoad,1500);
+/* v1.2.1: swipe down on the home list to refresh */
+(function(){var y0=0,dy=0,on=false,p=$('ptr');
+  function free(){return !document.querySelector('dialog[open]')&&document.querySelectorAll('.panel:not(.hidden)').length===0&&(window.scrollY||document.documentElement.scrollTop||0)<=0}
+  document.addEventListener('touchstart',function(e){on=free()&&e.touches.length===1;y0=on?e.touches[0].clientY:0;dy=0},{passive:true});
+  document.addEventListener('touchmove',function(e){if(!on)return;dy=e.touches[0].clientY-y0;if(dy<=0){p.classList.remove('on');return}p.textContent=dy>90?'↑ Release to refresh':'↓ Pull to refresh';p.classList.add('on')},{passive:true});
+  function end(){if(on&&dy>90){say('Refreshing…');loadAll()}on=false;dy=0;p.classList.remove('on')}
+  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})})();
 var A=nat('App');if(A&&A.addListener)A.addListener('backButton',function(){if(!goBack()&&A.exitApp)A.exitApp()});
 
 /* ---------- owner mode: shared list (catalog.json) ---------- */
