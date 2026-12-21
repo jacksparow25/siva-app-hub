@@ -1,6 +1,16 @@
 package __APPID__;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.util.Base64;
+import com.getcapacitor.JSArray;
+import java.io.ByteArrayOutputStream;
+import java.util.List;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -149,6 +159,75 @@ public class ApkInstallerPlugin extends Plugin {
         } catch (Exception e) {
             String m = e.getMessage();
             call.reject(m == null ? "cannot open the installer" : m);
+        }
+    }
+
+    private String iconOf(Drawable d) {
+        try {
+            int w = 96, h = 96;
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            d.setBounds(0, 0, w, h);
+            d.draw(c);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 90, bo);
+            return "data:image/png;base64," + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    // Lists the apps the user installed (not system apps) with their real icons.
+    @PluginMethod
+    public void listApps(final PluginCall call) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    PackageManager pm = getContext().getPackageManager();
+                    List<PackageInfo> all = pm.getInstalledPackages(0);
+                    JSArray arr = new JSArray();
+                    for (PackageInfo p : all) {
+                        ApplicationInfo ai = p.applicationInfo;
+                        if (ai == null) continue;
+                        if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0 && (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0) continue;
+                        if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
+                        if (pm.getLaunchIntentForPackage(p.packageName) == null) continue;
+                        JSObject o = new JSObject();
+                        o.put("pkg", p.packageName);
+                        o.put("name", String.valueOf(pm.getApplicationLabel(ai)));
+                        o.put("ver", p.versionName == null ? "" : p.versionName);
+                        o.put("t", p.lastUpdateTime);
+                        o.put("icon", iconOf(pm.getApplicationIcon(ai)));
+                        arr.put(o);
+                    }
+                    JSObject r = new JSObject();
+                    r.put("apps", arr);
+                    call.resolve(r);
+                } catch (Exception e) {
+                    String m = e.getMessage();
+                    call.reject(m == null ? "could not list apps" : m);
+                }
+            }
+        }).start();
+    }
+
+    // Opens Android's own uninstall confirmation for one app.
+    @PluginMethod
+    public void uninstall(PluginCall call) {
+        String pkg = call.getString("pkg");
+        if (pkg == null || pkg.length() == 0) {
+            call.reject("pkg is needed");
+            return;
+        }
+        try {
+            Intent i = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            String m = e.getMessage();
+            call.reject(m == null ? "cannot open the uninstaller" : m);
         }
     }
 
