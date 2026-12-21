@@ -47,6 +47,8 @@ body.tv .ico{width:96px;height:96px;line-height:96px;font-size:2.8rem;border-rad
 .tile .chip{position:absolute;top:10px;right:10px;margin:0}
 .chip.new{background:var(--acc);border-color:var(--acc);color:var(--accink)}
 .chip.me{border-color:var(--ok);color:var(--ok)}
+.chip.inst{border-color:var(--ok);color:var(--ok);margin-left:0;margin-right:6px}
+.irow{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card);margin-bottom:8px}.irow .tx{flex:1;min-width:0}.irow .tx strong,.irow .tx small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.irow .ico{width:48px;height:48px;line-height:48px;font-size:1.4rem;border-radius:12px;flex:none}.irow button{flex:none;min-height:0;padding:8px 12px}
 .empty{color:var(--dim);padding:28px 4px;max-width:560px}
 .panel{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;background:var(--bg);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}
 body.tv .panel{padding:32px 64px 56px}
@@ -87,6 +89,7 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
     <input id="q" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
     <button id="ad" class="hidden" type="button">＋ Add</button>
     <button id="cl" type="button" aria-label="Cloud storage">☁</button>
+    <button id="ins" type="button" aria-label="Installed apps">📲 Installed</button>
     <button id="rf" type="button" aria-label="Refresh">⟳ Refresh</button>
     <button id="st" type="button" aria-label="Settings">⚙ Settings</button>
   </div>
@@ -98,9 +101,14 @@ textarea{resize:vertical}.fl{margin-top:8px}.fl .note{margin:6px 0 0}#edd .row{m
 <section id="detail" class="panel hidden" aria-label="App versions"><div class="wrap">
   <div class="ph"><button id="dBack" type="button">← Back</button><span id="dIco" class="ico"></span><div class="tx"><h2 id="dName"></h2><p id="dDesc"></p></div></div>
   <button id="dLatest" class="pri big" type="button"></button>
-  <div class="row"><button id="dGh" type="button">Open on GitHub</button><button id="dPin" type="button">📌 Pin</button><button id="dEdit" class="hidden" type="button">✎ Edit</button></div>
+  <div class="row"><button id="dGh" type="button">Open on GitHub</button><button id="dPin" type="button">📌 Pin</button><button id="dEdit" class="hidden" type="button">✎ Edit</button><button id="dShare" type="button">↗ Share</button><button id="dUn" class="hidden" type="button">🗑 Uninstall</button></div>
   <h3 id="dCount" style="margin:18px 0 8px;font-size:1rem"></h3>
   <div id="dList"></div>
+</div></section>
+
+<section id="inst" class="panel hidden" aria-label="Installed apps"><div class="wrap">
+  <div class="ph"><button id="iBack" type="button">← Back</button><div class="tx"><h2>Installed apps</h2><p id="iNote"></p></div></div>
+  <div id="iList"></div>
 </div></section>
 
 <section id="cloud" class="panel hidden" aria-label="Cloud storage"><div class="wrap">
@@ -292,11 +300,11 @@ function drawTabs(){var T=$('tabs'),C=CS||[];if(!C.length){T.classList.add('hidd
   var l=baseApps(),n={};l.forEach(function(r){var t=tabOf(r);n[t]=(n[t]||0)+1});
   T.innerHTML='<button type="button" data-t="gh" aria-pressed="'+(TAB==='gh')+'">GitHub · '+(n.gh||0)+'</button>'+C.map(function(s){return '<button type="button" data-t="'+esc(s.id)+'" aria-pressed="'+(TAB===s.id)+'">☁ '+esc(s.name||CKN[s.kind])+' · '+(n[s.id]||0)+'</button>'}).join('');T.classList.remove('hidden')}
 function togglePin(f){var p=jget('siva_pins',[]),i=p.indexOf(f);if(i<0)p.push(f);else p.splice(i,1);LS.set('siva_pins',JSON.stringify(p));render();if(CUR===f)drawDetail()}
-function iconHtml(r,cls){var src=r.ic||(r.link||r.cloud?'':'https://raw.githubusercontent.com/'+r.f+'/'+r.b+'/icon.png');return '<span class="ico '+(cls||'')+'" style="background:hsl('+hue(r.n)+',45%,36%)"><b>'+esc(title(r).charAt(0).toUpperCase())+'</b>'+(src?'<img data-ic="1" alt="" src="'+esc(src)+'">':'')+'</span>'}
+function iconHtml(r,cls){var im=instOf(r),src=r.ic||(im&&im.icon)||(r.link||r.cloud?'':'https://raw.githubusercontent.com/'+r.f+'/'+r.b+'/icon.png');return '<span class="ico '+(cls||'')+'" style="background:hsl('+hue(r.n)+',45%,36%)"><b>'+esc(title(r).charAt(0).toUpperCase())+'</b>'+(src?'<img data-ic="1" alt="" src="'+esc(src)+'">':'')+'</span>'}
 function badge(r){var seen=jget('siva_seen',{}),v0=rels(r)[0];if(!v0)return '';var t=v0.t;if(LS.get('siva_inited','')!=='1')return '';if(!(r.f in seen))return '<span class="chip new">NEW</span>';return seen[r.f]!==t?'<span class="chip new">UPDATE</span>':''}
 function render(){
   drawTabs();var list=apps(),g=$('grid'),keep=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-k');
-  g.innerHTML=list.map(function(r){var v=rels(r)[0],k=v&&v.k[0];return '<button class="tile" type="button" data-k="'+esc(r.f)+'">'+badge(r)+iconHtml(r)+'<span class="tt"><strong>'+esc(title(r))+(r.f===SELF?'<span class="chip me">this app</span>':'')+'</strong><small>'+(v?esc(v.t)+' · '+kb(k.s):'No download yet')+'</small><small>'+esc(r.lb||(v?ago(v.d):''))+'</small></span><span class="pn'+(isPin(r)?' on':'')+'" role="button" data-pin="'+esc(r.f)+'" aria-label="'+(isPin(r)?'Unpin':'Pin')+'">'+(isPin(r)?'📌':'☆')+'</span></button>'}).join('');
+  g.innerHTML=list.map(function(r){var v=rels(r)[0],k=v&&v.k[0];return '<button class="tile" type="button" data-k="'+esc(r.f)+'">'+badge(r)+iconHtml(r)+'<span class="tt"><strong>'+(instOf(r)?'<span class="chip inst" title="Installed">✓ Installed</span>':'')+esc(title(r))+(r.f===SELF?'<span class="chip me">this app</span>':'')+'</strong><small>'+(v?esc(v.t)+' · '+kb(k.s):'No download yet')+'</small><small>'+esc(r.lb||(v?ago(v.d):''))+'</small></span><span class="pn'+(isPin(r)?' on':'')+'" role="button" data-pin="'+esc(r.f)+'" aria-label="'+(isPin(r)?'Unpin':'Pin')+'">'+(isPin(r)?'📌':'☆')+'</span></button>'}).join('');
   var em=$('empty');
   if(!list.length){var o=owners().join(', ');em.classList.remove('hidden');
     em.textContent=(TAB!=='gh'&&!$('q').value.trim())?'No apps read from this storage yet. Open Settings > Cloud storage and tap Read.':ERR&&!ALL.length?(ERR.limit?'GitHub says the request limit was reached. Wait a while, or add a token in Settings.':(ERR.status===404?'The GitHub account “'+o+'” was not found. Check it in Settings.':'Could not reach GitHub. Check the internet and tap Refresh.')):(ALL.length?'No app matches.':'No app with an APK release was found for '+o+'. Publish an app with its APK and it will show up here.')}
@@ -311,14 +319,14 @@ function drawDetail(){
   var L=rels(r),lat=L.filter(function(x){return !x.p})[0]||L[0];
   $('dIco').outerHTML=iconHtml(r).replace('class="ico ','id="dIco" class="ico ');$('dName').textContent=title(r);$('dDesc').textContent=[r.lb,r.d||(r.link?'':r.f)].filter(Boolean).join(' · ');
   $('dLatest').classList.toggle('hidden',!lat);if(lat){$('dLatest').textContent='⬇ Download latest · '+lat.t+' · '+(lat.k[0].s?kb(lat.k[0].s):'APK');$('dLatest').onclick=function(){dlStart(lat.k[0],title(r)+' '+lat.t)}}
-  $('dGh').classList.toggle('hidden',!r.h);$('dGh').onclick=function(){openWeb(r.h)};$('dEdit').onclick=function(){edOpen(r)};$('dPin').textContent=isPin(r)?'📌 Unpin':'📌 Pin to top';if(r.cloud)$('dEdit').classList.add('hidden');else $('dEdit').classList.toggle('hidden',!OWN);
+  var im=instOf(r);$('dUn').classList.toggle('hidden',!im);$('dUn').onclick=function(){instRemove(im)};$('dShare').onclick=function(){shareApp(r,lat)};$('dGh').classList.toggle('hidden',!r.h);$('dGh').onclick=function(){openWeb(r.h)};$('dEdit').onclick=function(){edOpen(r)};$('dPin').textContent=isPin(r)?'📌 Unpin':'📌 Pin to top';if(r.cloud)$('dEdit').classList.add('hidden');else $('dEdit').classList.toggle('hidden',!OWN);
   $('dCount').textContent=L.length?L.length+(L.length===1?' version':' versions'):'No download yet';
   $('dList').innerHTML=L.map(function(v,i){return '<article class="ver"><div class="vh"><b>'+esc(v.t)+'</b>'+(v===lat?'<span class="chip">Latest</span>':'')+(v.p?'<span class="chip">Pre-release</span>':'')+'<span class="d">'+esc(dstr(v.d))+(v.d?' · '+esc(ago(v.d)):'')+'</span></div>'+(v.b.trim()?'<details><summary>What’s new</summary><pre>'+esc(v.b.trim())+'</pre></details>':'')+
     '<div class="vb">'+v.k.map(function(a,j){return '<button type="button" data-v="'+i+'" data-a="'+j+'">⬇ Download'+(v.k.length>1?' '+esc(a.n):'')+(a.s?' · '+kb(a.s):'')+'</button>'}).join('')+'</div></article>'}).join('');
   $('dList').onclick=function(e){var b=e.target.closest&&e.target.closest('button[data-v]');if(b)dlStart(L[+b.getAttribute('data-v')].k[+b.getAttribute('data-a')],title(r)+' '+L[+b.getAttribute('data-v')].t)};
 }
 function openApp(f){var r=ALLX().filter(function(x){return x.f===f})[0];if(!r)return;CUR=f;LASTK=f;var s=jget('siva_seen',{});if(rels(r)[0])s[f]=rels(r)[0].t;LS.set('siva_seen',JSON.stringify(s));drawDetail();$('detail').classList.remove('hidden');$('detail').scrollTop=0;($('dLatest').offsetParent?$('dLatest'):$('dBack')).focus();render()}
-function closePanel(id){$(id).classList.add('hidden');if(id==='detail')CUR=null;var e=LASTK&&$('grid').querySelector('[data-k="'+LASTK.replace(/"/g,'')+'"]');if(id==='settings')e=$('st');if(id==='cloud')e=$('cl');if(e)e.focus()}
+function closePanel(id){$(id).classList.add('hidden');if(id==='detail')CUR=null;var e=LASTK&&$('grid').querySelector('[data-k="'+LASTK.replace(/"/g,'')+'"]');if(id==='settings')e=$('st');if(id==='cloud')e=$('cl');if(id==='inst')e=$('ins');if(e)e.focus()}
 function drawApps(){var h=hidden();$('sApps').innerHTML=ALLX().length?ALLX().map(function(r){var off=h.indexOf(r.f)>=0;return '<div class="ar"><span>'+esc(title(r))+'</span><button type="button" data-h="'+esc(r.f)+'">'+(off?'Show':'Hide')+'</button></div>'}).join(''):'<p class="note">Nothing yet.</p>'}
 function drawOpts(){$('sPre').textContent='Pre-releases: '+(showPre()?'shown':'hidden');$('sForks').textContent='Forks: '+(showForks()?'included':'skipped');var m=LS.get('siva_tv','auto');['0:auto','1:on','2:off'].forEach(function(x){var p=x.split(':');$('sTv'+p[0]).setAttribute('aria-pressed',m===p[1])})}
 function openSettings(){cLoad();$('sOwners').value=owners().join(', ');$('sTok').value=LS.get('siva_token','');$('sCat').value=CATREPO();drawOpts();ownUi();drawApps();$('settings').classList.remove('hidden');$('settings').scrollTop=0;$('sBack').focus()}
@@ -551,7 +559,7 @@ var AO=nat('App');if(AO&&AO.addListener)AO.addListener('appUrlOpen',function(e){
 /* ---------- TV remote, keyboard, back ---------- */
 function detectTv(){var m=LS.get('siva_tv','auto');if(m==='on')return true;if(m==='off')return false;var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;return /\b(TV|AFT|BRAVIA|SmartTV|GoogleTV|CrKey)\b/i.test(navigator.userAgent)||(!touch&&/Android/i.test(navigator.userAgent))}
 function applyTv(){TV=detectTv();document.documentElement.classList.toggle('tv',TV);document.body.classList.toggle('tv',TV);if(TV)document.body.classList.add('kb')}
-function scope(){var od=document.querySelector('dialog[open]');if(od)return od;if(!$('cloud').classList.contains('hidden'))return $('cloud');if(!$('settings').classList.contains('hidden'))return $('settings');if(!$('detail').classList.contains('hidden'))return $('detail');return document.body}
+function scope(){var od=document.querySelector('dialog[open]');if(od)return od;if(!$('inst').classList.contains('hidden'))return $('inst');if(!$('cloud').classList.contains('hidden'))return $('cloud');if(!$('settings').classList.contains('hidden'))return $('settings');if(!$('detail').classList.contains('hidden'))return $('detail');return document.body}
 function focusables(root){return [].slice.call(root.querySelectorAll('button,input,summary,a[href]')).filter(function(e){return !e.disabled&&e.offsetParent!==null&&e.getAttribute('type')!=='hidden'&&(root!==document.body||!(e.closest('.panel')||e.closest('dialog')))})}
 function isText(e){return e&&e.tagName==='INPUT'&&/text|search|password/.test(e.type)}
 function move(d){var root=scope(),cur=document.activeElement,list=focusables(root);if(!cur||list.indexOf(cur)<0){if(list.length)list[0].focus();return}
@@ -561,7 +569,7 @@ function move(d){var root=scope(),cur=document.activeElement,list=focusables(roo
     else{p=d==='down'?qy-cy:cy-qy;if(p<=2)return;s=p+Math.abs(qx-cx)*2}
     if(s<bs){bs=s;best=e}});
   if(best)best.focus()}
-function goBack(){if($('edd').open){$('edd').close();return true}if($('dld').open){$('dlx').click();return true}if(!$('cloud').classList.contains('hidden')){closePanel('cloud');return true}if(!$('settings').classList.contains('hidden')){closePanel('settings');return true}if(!$('detail').classList.contains('hidden')){closePanel('detail');return true}return false}
+function goBack(){if($('edd').open){$('edd').close();return true}if($('dld').open){$('dlx').click();return true}if(!$('inst').classList.contains('hidden')){closePanel('inst');return true}if(!$('cloud').classList.contains('hidden')){closePanel('cloud');return true}if(!$('settings').classList.contains('hidden')){closePanel('settings');return true}if(!$('detail').classList.contains('hidden')){closePanel('detail');return true}return false}
 document.addEventListener('keydown',function(e){
   var k=e.key,map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Left:'left',Right:'right',Up:'up',Down:'down'};
   if(map[k]){document.body.classList.add('kb');if(isText(e.target)&&(map[k]==='left'||map[k]==='right'))return;e.preventDefault();move(map[k]);return}
@@ -571,6 +579,24 @@ document.addEventListener('keydown',function(e){
 document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.scrollIntoView&&t!==document.body)t.scrollIntoView({block:'nearest',inline:'nearest'})});
 document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.getAttribute('data-ic'))t.remove()},true);
 document.addEventListener('load',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.getAttribute('data-ic'))t.parentNode.classList.add('has')},true);
+/* v1.2.0: installed apps (tab, symbol, real icon, uninstall, share) */
+var INSTL=[],INSTOK=false,INSTERR='';
+function nrm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function instOf(r){if(!INSTL.length||!r)return null;var a=nrm(title(r)),b=nrm(String(r.f||'').split('/')[1]);for(var i=0;i<INSTL.length;i++){var n=nrm(INSTL[i].name);if(n&&(n===a||n===b))return INSTL[i]}return null}
+function instLoad(){var P=natOk('ApkInstaller')?nat('ApkInstaller'):null;if(!P||!P.listApps){INSTERR=P?'Update this app to the newest version to see installed apps.':'Installed apps are listed in the installed Android app.';instDraw();return Promise.resolve()}
+  return P.listApps().then(function(r){INSTL=(r&&r.apps||[]).sort(function(a,b){return a.name.localeCompare(b.name)});INSTOK=true;INSTERR='';render();instDraw();if(CUR)drawDetail()},function(e){INSTERR='Could not read installed apps: '+String((e&&e.message)||e);instDraw()})}
+function instDraw(){var el=$('iList');if(!el)return;$('iNote').textContent=INSTOK?INSTL.length+' installed apps · ✓ marks apps that are also in this hub':INSTERR||'Loading…';
+  el.innerHTML=INSTL.map(function(a,i){var hub=ALLX().filter(function(r){var x=instOf(r);return x&&x.pkg===a.pkg})[0],me=a.pkg==='com.siva.apphub';
+    return '<div class="irow"><span class="ico has" style="background:var(--chip)"><b>'+esc(a.name.charAt(0).toUpperCase())+'</b>'+(a.icon?'<img data-ic="1" alt="" src="'+esc(a.icon)+'">':'')+'</span><span class="tx"><strong>'+(hub?'<span class="chip inst">✓ In hub</span>':'')+esc(a.name)+'</strong><small>'+esc(a.ver||'')+(a.t?' · '+esc(dstr(a.t)):'')+'</small></span>'+(hub?'<button type="button" data-sh="'+i+'">↗</button>':'')+(me?'':'<button type="button" data-un="'+i+'">🗑 Uninstall</button>')+'</div>'}).join('')}
+function instRemove(a){if(!a)return;if(a.pkg==='com.siva.apphub')return say('This is the hub itself. Remove it from Android settings.');var P=nat('ApkInstaller');if(!P||!P.uninstall)return say('Update this app first to uninstall from here.');
+  if(!window.confirm('Uninstall '+a.name+'?'))return;P.uninstall({pkg:a.pkg}).then(function(){say('Confirm the uninstall on screen.')},function(e){say('Could not open the uninstaller: '+((e&&e.message)||e))})}
+function shareApp(r,lat){var url=r.h||(lat&&lat.k&&lat.k[0]&&lat.k[0].u)||'',txt=title(r)+(lat?' '+lat.t:'')+' (Android app)';
+  if(navigator.share)return navigator.share({title:title(r),text:txt,url:url||undefined}).catch(function(){});
+  var t=txt+(url?'\n'+url:'');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){say('Link copied.')},function(){say(t)});else say(t)}
+$('ins').onclick=function(){instDraw();$('inst').classList.remove('hidden');$('inst').scrollTop=0;$('iBack').focus();instLoad()};$('iBack').onclick=function(){closePanel('inst')};
+$('iList').onclick=function(e){var u=e.target.closest&&e.target.closest('button[data-un]'),s=e.target.closest&&e.target.closest('button[data-sh]');if(u)instRemove(INSTL[+u.getAttribute('data-un')]);if(s){var a=INSTL[+s.getAttribute('data-sh')],r=ALLX().filter(function(x){var m=instOf(x);return m&&m.pkg===a.pkg})[0];if(r)shareApp(r,rels(r)[0])}};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&natOk('ApkInstaller'))instLoad()});
+setTimeout(instLoad,1500);
 var A=nat('App');if(A&&A.addListener)A.addListener('backButton',function(){if(!goBack()&&A.exitApp)A.exitApp()});
 
 /* ---------- owner mode: shared list (catalog.json) ---------- */
