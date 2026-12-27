@@ -231,6 +231,29 @@ public class ApkInstallerPlugin extends Plugin {
         }
     }
 
+    // Opens one installed app.
+    @PluginMethod
+    public void launch(PluginCall call) {
+        String pkg = call.getString("pkg");
+        if (pkg == null || pkg.length() == 0) {
+            call.reject("pkg is needed");
+            return;
+        }
+        try {
+            Intent i = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) {
+                call.reject("this app cannot be opened");
+                return;
+            }
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            String m = e.getMessage();
+            call.reject(m == null ? "cannot open the app" : m);
+        }
+    }
+
     @PluginMethod
     public void cancel(PluginCall call) {
         cancelled = true;
